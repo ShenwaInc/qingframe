@@ -62,7 +62,8 @@
             "database/factories"
         ],
         "files": [
-            "app/Helpers/core.php"
+            "app/Helpers/core.php",
+            "public/addons/swa_meeting/app/Helpers/global.php"
         ]
     },
     "autoload-dev": {
