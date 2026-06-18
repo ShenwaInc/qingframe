@@ -422,7 +422,7 @@ class CloudService
      * @param string $target 本地文件夹路径，须以 / 结尾
      * @param string|null $basedir 本次对比的子目录，须以 / 结尾
      * @param array|null $ignore 忽略文件
-    */
+     */
     static function CloudCompare($structures,$target,$basedir='', $ignore=[]){
         if (empty($structures) || !$target) return false;
         if (!is_dir($target)) return  $structures;
@@ -554,15 +554,20 @@ class CloudService
         return $result;
     }
 
-    static function CloudActive($cache=false){
+    static function getDefaultSite(): array
+    {
         global $_W;
-        $default = array('state'=>__('未开始激活'),'siteid'=>0,'siteroot'=>$_W['siteroot'],'expiretime'=>0,'status'=>0,'uid'=>0,'mobile'=>"",'name'=>$_W['setting']['page']['title']);
-        $cacheKey = md5('HingWork:Authorize:Active:'.$_W['siteroot']);
-        $authorize = Cache::get($cacheKey,$default);
+        return array('state'=>__('未开始激活'),'siteid'=>(int)$_W['config']['site']['id'],'siteroot'=>$_W['siteroot'],'expiretime'=>0,'status'=>0,'uid'=>0,'mobile'=>"",'name'=>$_W['setting']['page']['title']);
+    }
+
+    static function CloudActive($cache=false){
+        $default = self::getDefaultSite();
+        $cacheKey = md5('HingWork:Authorize:Active:' . $default['siteroot']);
+        $authorize = Cache::get($cacheKey, $default);
         if ($cache && isset($authorize['hasDomain'])){
             return $authorize;
         }
-        $res = self::CloudApi('',array('r'=>'cloud.active.state', 'siteName'=>$authorize['name'],'identity'=>config('system.identity')));
+        $res = self::CloudApi('',array('r'=>'cloud.active.state', 'siteid'=>$default['siteid'], 'siteName'=>$authorize['name'],'identity'=>config('system.identity')));
         if (!empty($res['redirect'])){
             $authorize['redirect'] = trim($res['redirect']);
         }
