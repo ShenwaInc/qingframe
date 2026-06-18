@@ -246,13 +246,13 @@ class ModuleService
                 return error(-1,__('installFailed', ['reason'=>DEVELOPMENT?$exception->getMessage():__('运行数据库迁移时出现异常')]));
             }
         }
-        //更新模块数据表
+        //更新本地模块数据
         $subscribes = $ManiFest['subscribes'] ?: array();
         $handles = $ManiFest['handles'] ?: array();
         $moduleData = self::ModuleData($application,$subscribes,$handles);
         $moduleData['permissions'] = empty($ManiFest['permissions']) ? "" : serialize($ManiFest['permissions']);
         DB::table('modules')->where('name', $identifier)->update($moduleData);
-        //更新模块数据表
+        //更新云端模块数据
         if (!empty($component) || $from=='cloud'){
             $cloudInfo = empty($component['online']) ? array() : unserialize($component['online']);
             $cloudInfo['isnew'] = false;
@@ -279,11 +279,6 @@ class ModuleService
                 DB::table('gxswa_cloud')->where('identity', $cloudIdentity)->update($comInfo);
             }
         }
-        //创建软链接
-        if (!Str::startsWith($basePath, 'public') && is_dir(base_path("$basePath/$identity/public"))){
-            MSService::TerminalSend(['mode'=>'info', 'message'=>"即将创建公共资源软链接..."]);
-            @Artisan::call('make:appLink', ['module'=>$identity, '--force' => 1]);
-        }
         //更新租户模块信息
         $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identity%")->get();
         foreach ($extraModules as $item){
@@ -302,6 +297,11 @@ class ModuleService
             DB::table('uni_account_extra_modules')->where('id', $item->id)->update([
                 'modules'=>serialize($modules)
             ]);
+        }
+        //创建软链接
+        if (!Str::startsWith($basePath, 'public') && is_dir(base_path("$basePath/$identity/public"))){
+            MSService::TerminalSend(['mode'=>'info', 'message'=>"即将创建公共资源软链接..."]);
+            @Artisan::call('make:appLink', ['module'=>$identity, '--force' => 1]);
         }
         //安装模块依赖服务
         if (!empty($ManiFest['servers'])){
@@ -470,7 +470,8 @@ class ModuleService
         return $module;
     }
 
-    static function ModuleData($application,$subscribes=array(),$handles=array()){
+    static function ModuleData($application,$subscribes=array(),$handles=array()): array
+    {
         return array(
             'name'=>$application['identifier'] ?? $application['identifie'],
             'application_type'=>$application['module_type']??1,
@@ -500,8 +501,9 @@ class ModuleService
         );
     }
 
-    static function SupportType(){
-        $module_support_type = array(
+    static function SupportType(): array
+    {
+        return array(
             'account_support' => array(
                 'type' => 'account',
                 'type_name' => '公众号',
@@ -510,10 +512,10 @@ class ModuleService
                 'store_type' => 1,
             )
         );
-        return $module_support_type;
     }
 
-    static function UniModules($uniacidOrAccount, $apptype=null){
+    static function UniModules($uniacidOrAccount, $apptype=null): array
+    {
         $account_info = is_numeric($uniacidOrAccount) ? UniAccount::getByUniacid($uniacidOrAccount) : $uniacidOrAccount;
         $uni_account_type = AccountService::GetType(1);
         $owner_uid = DB::table('uni_account_users')->where(array('uniacid' => $account_info['uniacid'], 'role' => array('owner', 'vice_founder')))->select(array('uid', 'role'))->get()->keyBy('role')->toArray();
@@ -570,7 +572,8 @@ class ModuleService
         return $module_list;
     }
 
-    static function NonRecycleModules(){
+    static function NonRecycleModules(): array
+    {
         $modules = Modules::where('issystem' , 0)->orderBy('mid', 'DESC')->get()->keyBy('name')->toArray();
         if (empty($modules)) {
             return array();
@@ -589,16 +592,21 @@ class ModuleService
         return $modules;
     }
 
-    static function SysModules(){
+    static function SysModules(): array
+    {
         return array('basic', 'news', 'music', 'service', 'userapi', 'recharge', 'images', 'video', 'voice', 'wxcard', 'custom', 'chats', 'paycenter', 'keyword', 'special', 'welcome', 'default', 'apply', 'reply', 'core', 'store', 'wxapp');
     }
 
-    static function SysPrefix($identity=""){
+    static function SysPrefix($identity=""): string
+    {
         return config('system.setting.addon_prefix', 'laravel_module_') . $identity;
     }
 
     static function SysComponent($identity){
-        return DB::table('gxswa_cloud')->where('identity',self::SysPrefix($identity))->first();
+        $component = DB::table('gxswa_cloud')->where('identity',self::SysPrefix($identity))->first();
+        if (empty($component)) return $component;
+        $component['version_code'] = $component['version_code'] ?? $component['releasedate'];
+        return $component;
     }
 
 }
