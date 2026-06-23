@@ -68,7 +68,7 @@ class RouteServiceProvider extends ServiceProvider
      */
     private function loadModuleCustomRoutes()
     {
-        $modulesPath = public_path('addons');
+        $modulesPath = base_path(config('system.setting.addon_dir', 'addons'));
         if (!is_dir($modulesPath)) {
             return;
         }

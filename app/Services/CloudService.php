@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Modules;
 use App\Models\SystemLogs;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -152,17 +153,103 @@ class CloudService
     static function getLocalModules(&$plugins)
     {
         $path = config('system.setting.addon_dir', 'addons');
+        // 获取本地已安装模块
+        $modules = Modules::get()->toArray();
+        if (!empty($modules)){
+            foreach ($modules as $value){
+                $identity = $value['name'];
+                $comCloud = $plugins[$identity] ?? [];
+                $actions = $comCloud['action'] ?? '';
+                try {
+                    $ManiFest = ModuleService::getManifest($identity);
+                    if (is_error($ManiFest)){
+                        // 本地已删除
+                        $com = [
+                            'name'=>$value['title'],
+                            'identifier'=>$identity,
+                            'version'=>$value['version'],
+                            'version_code'=>0,
+                            'type'=>'not-found',
+                            'module_type'=>$value['application_type'],
+                            'ability'=>$value['ability'],
+                            'description'=>$value['description'],
+                            'author'=>$value['author'],
+                            'url'=>$value['url'],
+                            'logo'=>app_asset($value['logo'], $identity),
+                            'base_path'=>'',
+                            'is_deleted'=>true,
+                            'localUpgradable'=>false,
+                            'installTime'=>$comCloud['installTime']??'-',
+                            'lastUpdated'=>$comCloud['lastUpdated']??'-',
+                            'cloudInfo'=>$comCloud['cloudInfo']??[],
+                        ];
+                        $actions .= '<a href="' . wurl('module/remove', ['nid'=>$identity]) . '" class="layui-btn layui-btn-sm layui-btn-danger js-terminal" data-text="'.__('deleteConfirm').'">'.__('delete').'</a>';
+                    }else{
+                        // 本地存在
+                        $com = $ManiFest['application'];
+                        $com['base_path'] = $path;
+                        $com['is_deleted'] = false;
+                        $com['logo'] = app_asset($com['logo'], $identity);
+                        $com['localUpgradable'] = false;
+                        if (!empty($comCloud)){
+                            // 从云端安装
+                            $com['installTime'] = $comCloud['installTime'];
+                            $com['lastUpdated'] = $comCloud['lastUpdated'];
+                            $com['cloudInfo'] = $comCloud['cloudInfo'];
+                        }else{
+                            // 从本地安装
+                            $com['installTime'] = __('appLocal');
+                            $com['lastUpdated'] = '-';
+                            $com['cloudInfo'] = array('upgradable'=>false, 'isLocal'=>true);
+                            $com['version_code'] = '';
+                        }
+                        if (DEVELOPMENT){
+                            if (version_compare($com['version'], $value['version'], '>')){
+                                $tips = __('应用可升级至V:version', ['version'=>$com['version']]);
+                                $actions .= '<a href="'. wurl('module/upgrade', ['nid'=>$identity, 'from'=>$path]) .'" data-text="'. __('upgradeConfirm') .'" class="layui-btn layui-btn-sm layui-btn-warm js-terminal" lay-tips="'.$tips.'">'. __('本地升级') .'</a>';
+                                $com['localUpgradable'] = true;
+                            }
+                            $com['version'] = $value['version'];
+                        }
+                        $actions .= '<a href="'.wurl('module/allocate', array('nid'=>$identity)).'" title="'.__('分配应用权限').'" class="layui-btn layui-btn-sm ajaxshow">'.__('分配').'</a>';
+                        $actions .= '<a href="'.wurl('module/remove', array('nid'=>$identity, 'from'=>$com['base_path'])).'" class="layui-btn layui-btn-sm layui-btn-primary js-terminal" data-text="'.__('uninstallConfirm').'">'.__('uninstall').'</a></div>';
+                    }
+                    if (empty($com['modulename'])){
+                        $com['modulename'] = $com['identifier'] ?? $com['identifie'];
+                    }
+                    $com['website'] = $com['url'];
+                    $com['addtime'] = $com['version_code'];
+                    $com['installed'] = true;
+                    $com['expireDate'] = $comCloud['expireDate'] ?? '';
+
+                }catch (\Exception $exception){
+                    SystemLogs::systemRunning(
+                        "获取模块（{$identity}）描述文件失败",
+                        'service:CloudService',
+                        $exception->getMessage(),
+                        $exception->getTraceAsString()
+                    );
+                    continue;
+                }
+                $com = array_merge($comCloud, $com);
+                $com['action'] = $actions;
+                $plugins[$identity] = $com;
+            }
+        }
+
+        // 获取本地未安装模块
         $list = FileService::file_tree(base_path($path), array('*/manifest.json'));
         if (!empty($list)){
             foreach ($list as $value){
-                $value = str_replace(DIRECTORY_SEPARATOR, "/", $value);
-                $basePath = str_replace(DIRECTORY_SEPARATOR, "/", base_path($path.'/'));
-                $identity = str_replace(array($basePath, "/manifest.json"),'', $value);
-                if (empty($identity)) continue;
                 try {
-                    $ManiFest = ModuleService::getManifest($identity);
+                    $ManiFest = ModuleService::getManifest($value, true);
                     if (is_error($ManiFest)) continue;
                     $com = $ManiFest['application'];
+                    $identity = $com['identifier'] ?? $com['identifie'];
+                    if (!empty($plugins[$identity])){
+                        // 忽略已安装的模块
+                        continue;
+                    }
                 }catch (\Exception $exception){
                     SystemLogs::systemRunning(
                         '获取模块清单异常',
@@ -180,58 +267,21 @@ class CloudService
                     continue;
                 }
 
-                $comCloud = $plugins[$identity] ?? [];
                 if (empty($com['modulename'])){
                     $com['modulename'] = $com['identifier'] ?? $com['identifie'];
                 }
                 $com['website'] = $com['url'];
                 $com['installTime'] = '<span class="layui-badge layui-bg-orange">'.__('readyToInstall').'</span>';
                 $com['addtime'] = 0;
-                $com['installed'] = !empty($comCloud);
-                $com['expireDate'] = !empty($comCloud) ? $comCloud['expireDate'] : '';
+                $com['installed'] = false;
+                $com['expireDate'] = '';
                 $com['base_path'] = $path;
-                $actions = $comCloud['action']??'';
-                //已安装
-                if ($ManiFest['installed']){
-                    $com['logo'] = app_asset($com['logo'], $identity);
-                    $com['installed'] = true;
-                    if (!empty($comCloud)){
-                        //从云端安装
-                        $com['installTime'] = $comCloud['installTime'];
-                        $com['lastUpdated'] = $comCloud['lastUpdated'];
-                        $com['cloudInfo'] = $comCloud['cloudInfo'];
-                    }else{
-                        //从本地安装
-                        $com['installTime'] = __('appLocal');
-                        $com['lastUpdated'] = '-';
-                        $com['cloudInfo'] = $comCloud ? $comCloud['cloudInfo'] : array('upgradable'=>false, 'isLocal'=>true);
-                        $com['version_code'] = '';
-                    }
-                    $com['addtime'] = $com['version_code'];
-                    $com['localUpgradable'] = false;
-                    if (DEVELOPMENT){
-                        $Module = ModuleService::fetch($com['identifier']??$identity);
-                        if (!empty($Module) && !is_error($Module)){
-                            if (version_compare($com['version'], $Module['version'], '>')){
-                                $tips = __('应用可升级至V:version', ['version'=>$com['version']]);
-                                $actions .= '<a href="'. wurl('module/upgrade', ['nid'=>$com['modulename'], 'from'=>$path]) .'" data-text="'. __('upgradeConfirm') .'" class="layui-btn layui-btn-sm layui-btn-warm js-terminal" lay-tips="'.$tips.'">'. __('本地升级') .'</a>';
-                                $com['localUpgradable'] = true;
-                            }
-                            $com['version'] = $Module['version'];
-                        }
-                    }
-                    $actions .= '<a href="'.wurl('module/allocate', array('nid'=>$identity)).'" title="'.__('分配应用权限').'" class="layui-btn layui-btn-sm ajaxshow">'.__('分配').'</a>';
-                    $actions .= '<a href="'.wurl('module/remove', array('nid'=>$identity, 'from'=>$com['base_path'])).'" class="layui-btn layui-btn-sm layui-btn-primary js-terminal" data-text="'.__('uninstallConfirm').'">'.__('uninstall').'</a></div>';
-                }else{
-                    $com['logo'] = route('admin.addons.logo', ['name'=>$identity, 'path'=>$com['logo']]);
-                    $com['lastUpdated'] = '-';
-                    if(DEVELOPMENT){
-                        $installUrl = wurl('module/install', array('nid'=>$identity, 'from'=>$path));
-                        $actions .= '<a href="' . $installUrl . '" class="layui-btn layui-btn-sm layui-btn-normal js-terminal" data-text="'.__('installConfirm').'">'.__('本地安装').'</a>';
-                    }
+                $com['logo'] = route('admin.addons.logo', ['name'=>$identity, 'path'=>$com['logo']]);
+                $com['lastUpdated'] = '-';
+                if(DEVELOPMENT){
+                    $installUrl = wurl('module/install', array('nid'=>$identity, 'from'=>$path));
+                    $com['action'] = '<a href="' . $installUrl . '" class="layui-btn layui-btn-sm layui-btn-normal js-terminal" data-text="'.__('installConfirm').'">'.__('本地安装').'</a>';
                 }
-                $com = array_merge($comCloud, $com);
-                $com['action'] = $actions;
                 $plugins[$identity] = $com;
             }
         }

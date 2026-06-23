@@ -8,20 +8,22 @@ use App\Models\SystemLogs;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ModuleService
 {
 
-    static function getManifest($identity){
+    static function getManifest($module, $isFile=false){
         $path = config('system.setting.addon_dir', 'addons');
-        $manifestFile = base_path("$path/$identity/manifest.json");
-        if(!file_exists($manifestFile)) return error(-1,__('无法解析模块安装包'));
+        $manifestFile = $isFile ? $module : base_path("$path/$module/manifest.json");
+        if(!file_exists($manifestFile)) return error(-404, __('无法解析模块安装包'));
         $JSON = file_get_contents($manifestFile);
         $result = json_decode($JSON, true);
         if (empty($result) || !isset($result['application'])) return error(-1,__('无效的模块安装包'));
+        $moduleId = $result['application']['identifier'] ?? $result['application']['identifie'];
         $result['installed'] = false;
-        if (DB::table('modules')->where('name', $identity)->exists()){
+        if (DB::table('modules')->where('name', $moduleId)->exists()){
             $result['installed'] = true;
         }
         return $result;
@@ -331,52 +333,66 @@ class ModuleService
 
     static function uninstall($identity){
         $ManiFest = self::installCheck($identity);
+        if (is_error($ManiFest)){
+            if ($ManiFest['errno'] == -404){
+                // 模块不存在，直接删除已安装
+                self::clearModule($identity);
+                return true;
+            }
+            return $ManiFest;
+        }
         $from = config('system.setting.addon_dir', 'addons');
-        if (is_error($ManiFest)) return $ManiFest;
         $identifier  = $ManiFest['application']['identifier'] ?? $identity;
-        $component = self::SysComponent($identifier);
         //执行卸载脚本
         if (!empty($ManiFest['uninstall'])){
             try {
                 MSService::TerminalSend(['mode'=>'info', 'message'=>"正在运行应用卸载脚本..."]);
                 define('MODULE_UNINSTALL', 1);
-                script_run($ManiFest['uninstall'], base_path("$from/$identity/"));
+                script_run($ManiFest['uninstall'], base_path("$from/$identifier/"));
             } catch (\Exception $exception){
                 SystemLogs::systemRunning(
                     '模块卸载脚本执行异常',
-                    'service:ModuleService',
+                    'module.uninstall.' . $identifier,
                     "执行模块卸载脚本时发生异常：{$exception->getMessage()}",
                     false,
                     [
                         'exception_file' => $exception->getFile(),
                         'exception_line' => $exception->getLine(),
                         'exception_code' => $exception->getCode(),
-                        'module_identity' => $identity,
+                        'module_identity' => $identifier,
                     ]
                 );
                 return error(-1,__('uninstallFailed', array('reason'=>DEVELOPMENT?$exception->getMessage():__('installFailedRender'))));
             }
         }
-        //更新模块数据表
+        self::clearModule($identifier);
+        return true;
+    }
+
+    static function clearModule($identifier)
+    {
+        // 更新本地模块数据表
         DB::table('modules')->where('name', $identifier)->delete();
+        // 更新云端模块数据表
+        $component = self::SysComponent($identifier);
         if (!empty($component)){
             DB::table('gxswa_cloud')->where('id',$component['id'])->delete();
             if (!DEVELOPMENT){
-                //删除安装包
-                FileService::rmdirs(base_path($component['rootpath']));
+                // 删除本地模块源码
+                Storage::deleteDirectory(base_path($component['rootpath']));
             }
         }
         //删除软链接
-        $link = base_path("public/addons/$identity");
+        $link = base_path("public/addons/$identifier");
         if (is_link($link)){
             @unlink($link);
         }
         //删除已分配给租户的模块信息
-        $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identity%")->get();
+        $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identifier%")->get();
         foreach ($extraModules as $item){
             $modules = unserialize($item->modules);
             foreach ($modules as $key=>$module){
-                if ($module['identity']==$identity){
+                if ($module['identity']==$identifier){
                     unset($modules[$key]);
                     break;
                 }
@@ -386,7 +402,6 @@ class ModuleService
             ]);
         }
         CacheService::flush();
-        return true;
     }
 
     static function fetch($name, $enabled = true) {

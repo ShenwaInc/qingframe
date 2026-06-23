@@ -87,6 +87,12 @@ function assets($path, $secure = null){
 if (!function_exists('app_asset')){
     function app_asset($path, $name): string
     {
+        if (Str::startsWith($path, 'http') || empty($path)){
+            return $path;
+        }
+        if (Str::startsWith($path, '/') && file_exists(public_path($path))){
+            return asset($path);
+        }
         $path = ltrim($path, '/');
         if (Str::startsWith($path, "addons/{$name}/")){
             $path = str_replace("addons/{$name}/", "", $path);
