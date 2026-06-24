@@ -23,6 +23,9 @@ class SettingController extends Controller
             return $this->message('暂无权限');
         }
         $activeState = CloudService::CloudActive();
+        if (empty($activeState['siteid'])){
+            $activeState = CloudService::getDefaultSite();
+        }
         if (checksubmit()){
             $siteInfo = \request()->input('site');
             if (empty($siteInfo['mobile']) || !preg_match('/^(\+)?(86)?0?1\d{10}$/', $siteInfo['mobile'])){
@@ -38,30 +41,47 @@ class SettingController extends Controller
             if (empty($siteInfo['name'])) $siteInfo['name'] = $activeState['name'];
             $siteInfo['siteid'] = $activeState['siteid'];
             $siteInfo['r'] = "cloud.active.save";
+            $siteInfo['key'] = sha1(config('system.setting.authkey'));
             $res = CloudService::CloudApi("", $siteInfo);
             if (is_error($res)){
                 return $this->message($res['message']);
             }
             $redirect = "";
             if ($res['type']=="success"){
+                $siteCloud = $res['data']['siteinfo'] ?? $res['message']['siteinfo'];
+                $siteId = $siteCloud['siteid'] ?: $siteCloud['id'];
+                if (empty($siteId)){
+                    return $this->message('云端站点ID获取失败');
+                }
                 if ($_W['config']['site']['id']==0) {
                     //首次激活
-                    $_W['config']['site']['id'] = $activeState['siteid'];
-                    if (!CloudService::CloudEnv('APP_SITEID=0', "APP_SITEID={$activeState['siteid']}")) {
+                    $_W['config']['site']['id'] = $siteId;
+                    if (!CloudService::CloudEnv('APP_SITEID=0', "APP_SITEID={$siteId}")) {
                         return $this->message('文件写入失败，请检查根目录权限');
                     }
-                    //自动安装默认微服务
-                    Artisan::call('update:service');
-                    //自动安装默认应用
-                    $defaultModule = config('system.defaultModule', '');
-                    if (!empty($defaultModule) && file_exists(public_path("addons/$defaultModule/manifest.json"))) {
-                        ModuleService::install($defaultModule);
+                    try {
+                        //自动安装默认微服务
+                        Artisan::call('update:service');
+                        //自动安装默认应用
+                        $defaultModule = config('system.defaultModule', '');
+                        $moduleDir = config('system.setting.addon_dir', 'addons');
+                        if (!empty($defaultModule) && file_exists(base_path("{$moduleDir}/{$defaultModule}/manifest.json"))) {
+                            ModuleService::install($defaultModule);
+                        }
+                    }catch (\Exception $exception){
+                        $title = "系统激活自动化脚本运行失败";
+                        SystemLogs::error($title, 'active.autoInstall', $exception->getMessage(), $exception->getCode(), [
+                            'activeState'=>$activeState,
+                            'siteInfo'=>$siteInfo,
+                            'cloudInfo'=>$siteCloud
+                        ]);
+                        return $this->message(DEVELOPMENT?$exception->getMessage():$title);
                     }
                     CacheService::flush();
                 }else{
-                    if($_W['config']['site']['id'] != $activeState['siteid']){
+                    if($_W['config']['site']['id'] != $siteId){
                         //重置云服务站点ID
-                        if (!CloudService::CloudEnv('APP_SITEID=0', "APP_SITEID={$activeState['siteid']}")) {
+                        if (!CloudService::CloudEnv('APP_SITEID=0', "APP_SITEID={$siteId}")) {
                             return $this->message('文件写入失败，请检查根目录权限');
                         }
                     }
@@ -73,9 +93,9 @@ class SettingController extends Controller
             SystemLogs::userOperation(
                 '激活云服务',
                 'setting:active',
-                "站点ID：{$activeState['siteid']}",
+                "站点ID：{$siteCloud['siteid']}",
                 $res['type']=='success',
-                ['siteid' => $activeState['siteid'], 'name' => $siteInfo['name'] ?? '']
+                ['siteid' => $siteCloud['siteid'], 'name' => $siteInfo['name'] ?? '']
             );
             return $this->message($res['message'], $redirect, $res["type"]);
         }
@@ -83,7 +103,7 @@ class SettingController extends Controller
     }
 
     public function detection(){
-        $component = DB::table('gxswa_cloud')->where('type',0)->first(['id','identity','type','online','version_code','rootpath']);
+        $component = DB::table('gxswa_cloud')->where('type',0)->first();
         if (empty($component)) return $this->message('系统出现致命错误');
         $cloudInfo = $this->checkCloud($component,1,true);
         if (is_error($cloudInfo)){
@@ -93,7 +113,7 @@ class SettingController extends Controller
     }
 
     public function updateLog(){
-        $component = DB::table('gxswa_cloud')->where('type',0)->first(['id','identity','type','online','version_code','rootpath']);
+        $component = DB::table('gxswa_cloud')->where('type',0)->first();
         if (empty($component)) return $this->message('系统出现致命错误');
         $cloudInfo = $this->checkCloud($component,1,true);
         $curShow = \request('show', 'compare');
@@ -125,7 +145,7 @@ class SettingController extends Controller
         try {
             MSService::TerminalSend(['mode'=>'info', 'message'=>'即将同步系统程序源码：']);
             //同步文件
-            $component = DB::table('gxswa_cloud')->where('type',0)->first(['id','identity','modulename','online','type','version_code','rootpath']);
+            $component = DB::table('gxswa_cloud')->where('type',0)->first();
             $cloudUpdate = CloudService::CloudUpdate($component['identity'],base_path().'/');
             if (is_error($cloudUpdate)){
                 MSService::TerminalSend(['mode'=>'err', 'message'=>'程序同步失败：'.$cloudUpdate['message']]);
@@ -170,7 +190,7 @@ class SettingController extends Controller
 
     public function SystemUpgrade(){
         //升级文件对比
-        $component = DB::table('gxswa_cloud')->where('type',0)->first(['id','identity','type','online','version_code','rootpath']);
+        $component = DB::table('gxswa_cloud')->where('type',0)->first();
         if (!empty($component)){
             $cloudInfo = $this->checkCloud($component);
             if (!is_error($cloudInfo) && !empty($cloudInfo['hasDifference'])){
@@ -186,6 +206,9 @@ class SettingController extends Controller
             Artisan::call('update:service');
             Artisan::call('self:clear');
             CacheService::flush();
+            if (file_exists(base_path("needUpdate.bin"))){
+                @unlink(base_path("needUpdate.bin"));
+            }
             SystemLogs::userOperation('系统升级', 'setting:sysupgrade', '执行系统升级流程');
         }catch (\Exception $exception){
             SystemLogs::error(
@@ -383,7 +406,7 @@ class SettingController extends Controller
                 }
                 return $this->message('successful', wurl('setting'), 'success');
             case 'comcheck':
-                $component = DB::table('gxswa_cloud')->where('id', intval($_GPC['cid']))->first(['id', 'identity', 'type', 'online', 'version_code', 'rootpath', 'modulename']);
+                $component = DB::table('gxswa_cloud')->where('id', intval($_GPC['cid']))->first();
                 if (empty($component)) return $this->message('找不到该服务组件');
                 if (empty($component['identity'])){
                     $component['identity'] = ModuleService::SysPrefix($component['modulename']);
@@ -401,7 +424,7 @@ class SettingController extends Controller
                     'curShow'=>\request('show', 'compare')
                 ));
             default:
-                $framework = DB::table('gxswa_cloud')->where('type', 0)->first(['id', 'version', 'identity', 'type', 'online', 'version_code', 'rootpath']);
+                $framework = DB::table('gxswa_cloud')->where('type', 0)->first();
                 $return['framework'] = $framework;
                 $return['cloudInfo'] = !empty($framework['online']) ? unserialize($framework['online']) : array('upgradable' => false);
                 $uniacid = (int)DB::table('uni_settings')->where('bind_domain', \request()->server('HTTP_HOST'))->value('uniacid');

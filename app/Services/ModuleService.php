@@ -8,20 +8,22 @@ use App\Models\SystemLogs;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ModuleService
 {
 
-    static function getManifest($identity){
+    static function getManifest($module, $isFile=false){
         $path = config('system.setting.addon_dir', 'addons');
-        $manifestFile = base_path("$path/$identity/manifest.json");
-        if(!file_exists($manifestFile)) return error(-1,__('无法解析模块安装包'));
+        $manifestFile = $isFile ? $module : base_path("$path/$module/manifest.json");
+        if(!file_exists($manifestFile)) return error(-404, __('无法解析模块安装包'));
         $JSON = file_get_contents($manifestFile);
         $result = json_decode($JSON, true);
         if (empty($result) || !isset($result['application'])) return error(-1,__('无效的模块安装包'));
+        $moduleId = $result['application']['identifier'] ?? $result['application']['identifie'];
         $result['installed'] = false;
-        if (DB::table('modules')->where('name', $identity)->exists()){
+        if (DB::table('modules')->where('name', $moduleId)->exists()){
             $result['installed'] = true;
         }
         return $result;
@@ -246,13 +248,13 @@ class ModuleService
                 return error(-1,__('installFailed', ['reason'=>DEVELOPMENT?$exception->getMessage():__('运行数据库迁移时出现异常')]));
             }
         }
-        //更新模块数据表
+        //更新本地模块数据
         $subscribes = $ManiFest['subscribes'] ?: array();
         $handles = $ManiFest['handles'] ?: array();
         $moduleData = self::ModuleData($application,$subscribes,$handles);
         $moduleData['permissions'] = empty($ManiFest['permissions']) ? "" : serialize($ManiFest['permissions']);
         DB::table('modules')->where('name', $identifier)->update($moduleData);
-        //更新模块数据表
+        //更新云端模块数据
         if (!empty($component) || $from=='cloud'){
             $cloudInfo = empty($component['online']) ? array() : unserialize($component['online']);
             $cloudInfo['isnew'] = false;
@@ -278,6 +280,25 @@ class ModuleService
             }else{
                 DB::table('gxswa_cloud')->where('identity', $cloudIdentity)->update($comInfo);
             }
+        }
+        //更新租户模块信息
+        $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identity%")->get();
+        foreach ($extraModules as $item){
+            $modules = unserialize($item->modules);
+            foreach ($modules as $key=>$module){
+                if ($module['identity']==$identity){
+                    $modules[$key] = [
+                        'name'=>$application['name'],
+                        'identity'=>$identity,
+                        'logo'=>$application['logo'],
+                        'profile'=>'default'
+                    ];
+                    break;
+                }
+            }
+            DB::table('uni_account_extra_modules')->where('id', $item->id)->update([
+                'modules'=>serialize($modules)
+            ]);
         }
         //创建软链接
         if (!Str::startsWith($basePath, 'public') && is_dir(base_path("$basePath/$identity/public"))){
@@ -312,48 +333,75 @@ class ModuleService
 
     static function uninstall($identity){
         $ManiFest = self::installCheck($identity);
+        if (is_error($ManiFest)){
+            if ($ManiFest['errno'] == -404){
+                // 模块不存在，直接删除已安装
+                self::clearModule($identity);
+                return true;
+            }
+            return $ManiFest;
+        }
         $from = config('system.setting.addon_dir', 'addons');
-        if (is_error($ManiFest)) return $ManiFest;
         $identifier  = $ManiFest['application']['identifier'] ?? $identity;
-        $component = self::SysComponent($identifier);
         //执行卸载脚本
         if (!empty($ManiFest['uninstall'])){
             try {
                 MSService::TerminalSend(['mode'=>'info', 'message'=>"正在运行应用卸载脚本..."]);
                 define('MODULE_UNINSTALL', 1);
-                script_run($ManiFest['uninstall'], base_path("$from/$identity/"));
+                script_run($ManiFest['uninstall'], base_path("$from/$identifier/"));
             } catch (\Exception $exception){
                 SystemLogs::systemRunning(
                     '模块卸载脚本执行异常',
-                    'service:ModuleService',
+                    'module.uninstall.' . $identifier,
                     "执行模块卸载脚本时发生异常：{$exception->getMessage()}",
                     false,
                     [
                         'exception_file' => $exception->getFile(),
                         'exception_line' => $exception->getLine(),
                         'exception_code' => $exception->getCode(),
-                        'module_identity' => $identity,
+                        'module_identity' => $identifier,
                     ]
                 );
                 return error(-1,__('uninstallFailed', array('reason'=>DEVELOPMENT?$exception->getMessage():__('installFailedRender'))));
             }
         }
-        //更新模块数据表
+        self::clearModule($identifier);
+        return true;
+    }
+
+    static function clearModule($identifier)
+    {
+        // 更新本地模块数据表
         DB::table('modules')->where('name', $identifier)->delete();
+        // 更新云端模块数据表
+        $component = self::SysComponent($identifier);
         if (!empty($component)){
             DB::table('gxswa_cloud')->where('id',$component['id'])->delete();
             if (!DEVELOPMENT){
-                //删除安装包
-                FileService::rmdirs(base_path($component['rootpath']));
+                // 删除本地模块源码
+                Storage::deleteDirectory(base_path($component['rootpath']));
             }
         }
         //删除软链接
-        $link = base_path("public/addons/$identity");
+        $link = base_path("public/addons/$identifier");
         if (is_link($link)){
             @unlink($link);
         }
+        //删除已分配给租户的模块信息
+        $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identifier%")->get();
+        foreach ($extraModules as $item){
+            $modules = unserialize($item->modules);
+            foreach ($modules as $key=>$module){
+                if ($module['identity']==$identifier){
+                    unset($modules[$key]);
+                    break;
+                }
+            }
+            DB::table('uni_account_extra_modules')->where('id', $item->id)->update([
+                'modules'=>serialize($modules)
+            ]);
+        }
         CacheService::flush();
-        return true;
     }
 
     static function fetch($name, $enabled = true) {
@@ -366,7 +414,7 @@ class ModuleService
                 return array();
             }
             $module_info['isdisplay'] = 1;
-            $module_info['logo'] = tomedia($module_info['logo']);
+            //$module_info['logo'] = tomedia($module_info['logo']);
             $module_info['preview'] = tomedia(IA_ROOT . '/addons/' . $module_info['name'] . '/preview.jpg', '', true);
             if (file_exists(IA_ROOT . '/addons/' . $module_info['name'] . '/preview-custom.jpg')) {
                 $module_info['preview'] = tomedia(IA_ROOT . '/addons/' . $module_info['name'] . '/preview-custom.jpg', '', true);
@@ -437,7 +485,8 @@ class ModuleService
         return $module;
     }
 
-    static function ModuleData($application,$subscribes=array(),$handles=array()){
+    static function ModuleData($application,$subscribes=array(),$handles=array()): array
+    {
         return array(
             'name'=>$application['identifier'] ?? $application['identifie'],
             'application_type'=>$application['module_type']??1,
@@ -467,8 +516,9 @@ class ModuleService
         );
     }
 
-    static function SupportType(){
-        $module_support_type = array(
+    static function SupportType(): array
+    {
+        return array(
             'account_support' => array(
                 'type' => 'account',
                 'type_name' => '公众号',
@@ -477,10 +527,10 @@ class ModuleService
                 'store_type' => 1,
             )
         );
-        return $module_support_type;
     }
 
-    static function UniModules($uniacidOrAccount, $apptype=null){
+    static function UniModules($uniacidOrAccount, $apptype=null): array
+    {
         $account_info = is_numeric($uniacidOrAccount) ? UniAccount::getByUniacid($uniacidOrAccount) : $uniacidOrAccount;
         $uni_account_type = AccountService::GetType(1);
         $owner_uid = DB::table('uni_account_users')->where(array('uniacid' => $account_info['uniacid'], 'role' => array('owner', 'vice_founder')))->select(array('uid', 'role'))->get()->keyBy('role')->toArray();
@@ -537,7 +587,8 @@ class ModuleService
         return $module_list;
     }
 
-    static function NonRecycleModules(){
+    static function NonRecycleModules(): array
+    {
         $modules = Modules::where('issystem' , 0)->orderBy('mid', 'DESC')->get()->keyBy('name')->toArray();
         if (empty($modules)) {
             return array();
@@ -556,16 +607,21 @@ class ModuleService
         return $modules;
     }
 
-    static function SysModules(){
+    static function SysModules(): array
+    {
         return array('basic', 'news', 'music', 'service', 'userapi', 'recharge', 'images', 'video', 'voice', 'wxcard', 'custom', 'chats', 'paycenter', 'keyword', 'special', 'welcome', 'default', 'apply', 'reply', 'core', 'store', 'wxapp');
     }
 
-    static function SysPrefix($identity=""){
+    static function SysPrefix($identity=""): string
+    {
         return config('system.setting.addon_prefix', 'laravel_module_') . $identity;
     }
 
     static function SysComponent($identity){
-        return DB::table('gxswa_cloud')->where('identity',self::SysPrefix($identity))->first();
+        $component = DB::table('gxswa_cloud')->where('identity',self::SysPrefix($identity))->first();
+        if (empty($component)) return $component;
+        $component['version_code'] = $component['version_code'] ?? $component['releasedate'];
+        return $component;
     }
 
 }

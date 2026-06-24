@@ -52,7 +52,7 @@
                         <thead>
                         <tr>
                             <th>@lang('app')</th>
-                            <th class="layui-hide-xs">@lang('installTime')</th>
+                            <th class="layui-hide-xs text-center">@lang('installTime')</th>
                             <th class="layui-hide-xs">@lang('lastUpdate')</th>
                             <th class="layui-hide-xs">@lang('云服务')</th>
                             <th><div class="text-right">@lang('action')</div></th>
@@ -67,13 +67,18 @@
                             @foreach ($components as $com)
                                 <tr>
                                     <td>
-                                        <img src="{{ $com['logo'] }}" class="fl bg-gray radius margin-right-sm" height="48" />
+                                        <img src="{{ $com['logo'] }}" onerror="this.src='{{ asset('static/images/microserver.png') }}'" class="fl bg-gray radius margin-right-sm" height="48"  alt="@lang($com['name'])"/>
                                         <div class="fui-table-name">
                                             <a href="{{$com['website']}}" class="text-blue" title="@lang($com['description'])" target="_blank">@lang($com['name'])</a><br/>
-                                            <span title="Release {{ $com['version_code'] }}">V{{$com['version']}}</span>
+                                            <span title="{{ $com['version_code'] ? 'Release '.$com['version_code'] : '' }}">V{{$com['version']}}</span>
+                                            @if(!empty($com['localUpgradable']))
+                                                <span class="layui-badge-dot" lay-tips="@lang('发现新版本')"></span>
+                                            @elseif(!empty($com['is_deleted']))
+                                                <span class="layui-badge layui-bg-black">@lang('已删除')</span>
+                                            @endif
                                         </div>
                                     </td>
-                                    <td class="layui-hide-xs">{!! $com['installTime'] !!}</td>
+                                    <td class="layui-hide-xs text-center">{!! $com['installTime'] !!}</td>
                                     <td class="layui-hide-xs">{!! $com['lastUpdated'] !!}</td>
                                     <td class="layui-hide-xs">
                                         @if(empty($com['cloudInfo']) || empty($com['cloudInfo']['id']))

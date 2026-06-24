@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\App\ModuleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -73,7 +74,11 @@ Route::group(['prefix'=>'installer', 'middleware'=>['app']],function (){
     Route::post('/database', 'InstallController@dbDetect');
     Route::get('/render', 'InstallController@render');
     Route::post('/render', 'InstallController@install');
-    Route::get('/complete', 'InstallController@complete');
+});
+
+Route::group(['prefix' => 'market', 'middleware' => ['app']], function () {
+    Route::match(['get', 'post'], '/', 'MarketController@index');
+    Route::match(['get', 'post'], '/search', 'MarketController@search');
 });
 
 Auth::routes();
@@ -85,3 +90,7 @@ Route::get('/admin/{modulename}', 'HomeController@module');
 if (file_exists(app_path('Http/Controllers/DebugController.php'))){
     Route::match(['get', 'post'], '/debug', 'DebugController@index')->middleware(['app']);
 }
+
+Route::get('/show/addons/{name}/logo/{path}', [ModuleController::class, 'show'])
+    ->where('name', '[A-Za-z0-9\-_]+')
+    ->name('admin.addons.logo')->middleware(['app']);
