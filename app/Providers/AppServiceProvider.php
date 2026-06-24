@@ -58,8 +58,6 @@ class AppServiceProvider extends ServiceProvider
             }
             return "<?php echo Illuminate\Support\Facades\View::file('$path')->render() ?>";
         });
-        // 注册应用模块迁移路径
-        $this->registerModuleMigrations();
         //异步记录慢查询日志
         DB::listen(function ($query) {
             // 忽略日志、队列相关操作
@@ -83,21 +81,4 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    /**
-     * 注册应用模块的数据库迁移文件路径
-     */
-    protected function registerModuleMigrations()
-    {
-        $addonDir = config('system.setting.addon_dir', 'addons');
-        $addonPath = base_path($addonDir);
-        if (is_dir($addonPath)) {
-            foreach (scandir($addonPath) as $module) {
-                if ($module === '.' || $module === '..') continue;
-                $migrationPath = $addonPath . '/' . $module . '/database/migrations';
-                if (is_dir($migrationPath)) {
-                    $this->loadMigrationsFrom($migrationPath);
-                }
-            }
-        }
-    }
 }
