@@ -70,7 +70,11 @@
                                         <img src="{{ $com['logo'] }}" onerror="this.src='{{ asset('static/images/microserver.png') }}'" class="fl bg-gray radius margin-right-sm" height="48"  alt="@lang($com['name'])"/>
                                         <div class="fui-table-name">
                                             <a href="{{$com['website']}}" class="text-blue" title="@lang($com['description'])" target="_blank">@lang($com['name'])</a><br/>
-                                            <span title="{{ $com['version_code'] ? 'Release '.$com['version_code'] : '' }}">V{{$com['version']}}</span>
+                                            @if(empty($com['installed']))
+                                                <span>-</span>
+                                            @else
+                                                <span title="{{ $com['version_code'] ? 'Release '.$com['version_code'] : '' }}">V{{$com['version']}}</span>
+                                            @endif
                                             @if(!empty($com['localUpgradable']))
                                                 <span class="layui-badge-dot" lay-tips="@lang('发现新版本')"></span>
                                             @elseif(!empty($com['is_deleted']))

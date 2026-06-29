@@ -35,7 +35,7 @@ class CloudService
         $plugins = [];
         $condition = array('type'=>1);
         //获取已安装模块(从云端表中)
-        $components = DB::table('gxswa_cloud')->where($condition)->orderByRaw("`id` desc")->get()->toArray();
+        $components = DB::table('gxswa_cloud')->where($condition)->orderBy("id", "desc")->get()->toArray();
         if (!empty($components)){
             foreach ($components as $com){
                 $cloudInfo = !empty($com['online']) ? unserialize($com['online']) : array('upgradable'=>false);
@@ -44,13 +44,14 @@ class CloudService
                 $cloudInfo['upgradable'] = (bool)$cloudInfo['upgradable'];
                 $selfMaintenance = (bool)$com['maintenance'];
                 $com['action'] = '';
+                $com['is_deleted'] = false;
                 if (!empty($com['modulename'])){
                     $local = ModuleService::installCheck($com['modulename']);
                     if (is_error($local)){
-                        $com['isDelete'] = true;
+                        $com['is_deleted'] = true;
                     }
                 }
-                $com['logo'] = asset($com['logo']);
+                $com['logo'] = app_asset($com['logo'], $com['modulename']);
                 $com['lastUpdated'] = $com['updatetime'] ? date('Y/m/d H:i',$com['updatetime']) : __('installFirstTime');
                 $com['installTime'] = date('Y/m/d H:i',$com['addtime']);
                 $com['expireDate'] = '';
@@ -82,14 +83,17 @@ class CloudService
             foreach ($res['servers'] as $value){
                 $identify = str_replace($modulePre, "", $value['identity']);
                 if (empty($identify) || empty($value['release'])) continue;
-                $releaseDate = intval($value['release']['version_code']??$value['release']['releasedate']);
+                $releaseDate = intval($value['release']['versionCode']??$value['release']['releasedate']);
                 if (isset($plugins[$identify])){
                     //已安装
                     $local = $plugins[$identify];
                     if ($local['addtime']==0 || !empty($local['maintenance'])) continue;
-                    $cloudInfo = array('upgradable'=>$local['cloudInfo']['upgradable'], 'expired'=>false, 'isLocal'=>$local['cloudInfo']['isLocal'],'version'=>$value['release']['version'],'version_code'=>$releaseDate);
+                    $cloudInfo = array('expired'=>false, 'isLocal'=>$local['cloudInfo']['isLocal'],'version'=>$value['release']['version'],'version_code'=>$releaseDate);
                     $cloudInfo['id'] = $value['identity'];
                     $local['expireDate'] = '';
+                    if(empty($local['version_code'])){
+                        $local['version_code'] = !empty($local['updatetime']) ? (int)date('Ymd01', $local['updatetime']) : $local['addtime'];
+                    }
                     if (!$cloudInfo['isLocal']){
                         if (!is_error($value['authorize'])){
                             if($value['authorize']['expiretime']==0){
@@ -111,6 +115,8 @@ class CloudService
                         $tips = __('应用可升级至V:version', ['version'=>$value['release']['version']]);
                         $action = '<a href="'. wurl('module/update', ['nid'=>$local['modulename']]) .'" data-text="'. __('upgradeConfirm') .'" class="layui-btn layui-btn-sm layui-btn-danger js-terminal" lay-tips="'.$tips.'">'. __('云端升级') .'</a>';
                         $local['action'] = $action . $local['action'];
+                    }else{
+                        $cloudInfo['upgradable'] = false;
                     }
                     $local['cloudInfo'] = $cloudInfo;
                     $local['installed'] = true;
@@ -218,7 +224,10 @@ class CloudService
                         $com['modulename'] = $com['identifier'] ?? $com['identifie'];
                     }
                     $com['website'] = $com['url'];
-                    $com['addtime'] = $com['version_code'];
+                    $com['addtime'] = $comCloud['addtime'] ?? 0;
+                    if(empty($com['addtime'])){
+                        $com['addtime'] = (int)($ManiFest['application']['version_code'] ?? $ManiFest['application']['releasedate']);
+                    }
                     $com['installed'] = true;
                     $com['expireDate'] = $comCloud['expireDate'] ?? '';
 
@@ -285,8 +294,6 @@ class CloudService
                 $plugins[$identity] = $com;
             }
         }
-
-        //dd($ManiFests, $modules);
     }
 
     static function MoveDir($from, $to, $overWrite = false){
