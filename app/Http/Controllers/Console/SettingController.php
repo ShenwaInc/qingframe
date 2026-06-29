@@ -437,7 +437,7 @@ class SettingController extends Controller
         }
         $return['activeState'] = CloudService::CloudActive(true);
         $return['appSecurityEntrance'] = config('system.safe.security_entrance');
-        return $this->globalView('console.setting', $return);
+        return $this->globalView(['console.settingCustom', 'console.setting'], $return);
     }
 
     public function checkCloud($component, $compare=1, $noCache=false){
