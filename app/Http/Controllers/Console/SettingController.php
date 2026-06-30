@@ -49,7 +49,7 @@ class SettingController extends Controller
             $redirect = "";
             if ($res['type']=="success"){
                 $siteCloud = $res['data']['siteinfo'] ?? $res['message']['siteinfo'];
-                $siteId = $siteCloud['siteid'] ?: $siteCloud['id'];
+                $siteId = $siteCloud['id'];
                 if (empty($siteId)){
                     return $this->message('云端站点ID获取失败');
                 }
@@ -81,7 +81,7 @@ class SettingController extends Controller
                 }else{
                     if($_W['config']['site']['id'] != $siteId){
                         //重置云服务站点ID
-                        if (!CloudService::CloudEnv('APP_SITEID=0', "APP_SITEID={$siteId}")) {
+                        if (!CloudService::CloudEnv('APP_SITEID=' . $_W['config']['site']['id'], "APP_SITEID={$siteId}")) {
                             return $this->message('文件写入失败，请检查根目录权限');
                         }
                     }
