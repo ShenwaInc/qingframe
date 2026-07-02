@@ -35,6 +35,7 @@ yarn-error.log
 /*.bat
 /detection/
 /resources/views/welcomeCustom.blade.php
+/resources/views/custom/
 /public/.user.ini
 /public/*.html
 /*.html
