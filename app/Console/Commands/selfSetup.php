@@ -37,7 +37,7 @@ class selfSetup extends Command
         "copyright"=>"© 2019-2022 ShenWa Studio. All Rights Reserved.",
         "website"=>"https://www.qingruyun.com",
         "accountName"=>"轻如云",
-        "accountDescription"=>"开放连接万事万物",
+        "accountDescription"=>"驭重若轻，云聚百态",
         "accountId"=>0
     );
     public $definedSTDIN = false;

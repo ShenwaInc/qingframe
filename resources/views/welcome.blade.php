@@ -44,7 +44,7 @@
 
             <div class="content">
                 <div class="title m-b-md text-black">
-                    @lang("开放连接万事万物")
+                    @lang("驭重若轻，云聚百态")
                 </div>
 
                 <div class="links">
