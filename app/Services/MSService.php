@@ -188,9 +188,9 @@ class MSService
         return $res;
     }
 
-    public static function cloudServers($page=1, $keyword="", $localExist=false){
-        $cachekey = "cloud:microserver_list";
-        $res = Cache::get($cachekey, array());
+    public static function cloudServers($page=1, $keyword="", $localExist=false, $featured=null){
+        $cacheKey = "cloud:microserver_list" . (is_null($featured) ? "" : "featured_" . intval($featured));
+        $res = Cache::get($cacheKey, array());
         if (empty($res)){
             $data = array(
                 'r'=>'cloud.packages',
@@ -198,8 +198,11 @@ class MSService
                 'page'=>$page,
                 'keyword'=>$keyword
             );
+            if (!is_null($featured)){
+                $data['featured'] = intval($featured);
+            }
             $res = CloudService::CloudApi("", $data);
-            Cache::put($cachekey, $res, 1800);
+            Cache::put($cacheKey, $res, 1800);
         }
         if (is_error($res)) return [];
         $servers = array();

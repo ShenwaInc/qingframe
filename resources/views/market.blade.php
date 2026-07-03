@@ -333,7 +333,7 @@
                                                 <i class="fas fa-star"> </i>
                                             </div>
                                             <span class="ml-2 text-sm text-slate-500">
-                                        {{ $plugin['rating'] ?? '5.0' }} ({{ $plugin['downloads'] ?? '100+' }})
+                                        {{ $plugin['rating'] ?? '5.0' }} ({{ $plugin['downloads'] ?: '100+' }} @lang('install'))
                       </span>
                                         </div>
                                         <a class="px-4 py-2 bg-primary text-white rounded-xl neo-sm btn-hover" target="_blank" href="{{ $plugin['website'] }}">
@@ -376,9 +376,6 @@
                             <p class="text-slate-600 text-sm mb-3">
                                 {{ $value['summary'] }}
                             </p>
-                            <div class="flex justify-between items-center">
-                                <span class="text-primary font-medium"> 系统自带 </span>
-                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -386,7 +383,7 @@
         </section>
         <!-- [/MODULE] x9z_分类展示模块 -- 按分类展示不同应用 -->
         <!-- [MODULE] b7d_热门榜单模块 -->
-        <section class="mb-16">
+        <section class="mb-16{{ empty($tops) ? ' hidden' : '' }}">
             <div class="rounded-2xl p-8 neo bg-neo">
                 <h2 class="text-2xl font-bold text-secondary mb-6">
                     <i class="fas fa-fire text-orange-500 mr-2"> </i>
@@ -395,167 +392,37 @@
                 <div class="overflow-x-auto">
                     <table class="w-full">
                         <tbody>
-                        <tr class="border-b border-slate-200">
-                            <td class="py-4 pl-2">
-                      <span
-                              class="inline-block w-8 h-8 rounded-full bg-orange-500 text-white text-center leading-8 font-bold"
-                      >
-                        1
-                      </span>
-                            </td>
-                            <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                            class="w-12 h-12 rounded-lg neo-sm bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white"
-                                    >
-                                        <i class="fas fa-robot"> </i>
+                        @foreach($tops as $key=>$plugin)
+                            <tr class="border-b border-slate-200">
+                                <td class="py-4 pl-2">
+                                    <span class="inline-block w-8 h-8 rounded-full bg-orange-500 text-white text-center leading-8 font-bold">{{ $key + 1 }}</span>
+                                </td>
+                                <td class="py-4">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-12 h-12 rounded neo-sm bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
+                                            <img
+                                                src="{{ $plugin['icon'] }}"
+                                                class="w-full h-full object-cover"
+                                                alt="{{ $plugin['name'] }}"
+                                            />
+                                        </div>
+                                        <div>
+                                            <h4 class="font-semibold text-secondary">
+                                                {{ $plugin['name'] }}
+                                            </h4>
+                                            <p class="text-sm text-slate-500">
+                                                {{ $plugin['tags'] }} / {{ $plugin['downloads'] ?: '100+' }} @lang('install')
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 class="font-semibold text-secondary">
-                                            智联AI助手
-                                        </h4>
-                                        <p class="text-sm text-slate-500">
-                                            人工智能 / 100k+ 安装
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-4 text-right">
-                                <button
-                                        class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover"
-                                >
-                                    立即使用
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="border-b border-slate-200">
-                            <td class="py-4 pl-2">
-                      <span
-                              class="inline-block w-8 h-8 rounded-full bg-orange-300 text-white text-center leading-8 font-bold"
-                      >
-                        2
-                      </span>
-                            </td>
-                            <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                            class="w-12 h-12 rounded-lg neo-sm bg-gradient-to-br from-green-400 to-green-600 flex items-center justify-center text-white"
-                                    >
-                                        <i class="fas fa-chart-pie"> </i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-secondary">数据洞察</h4>
-                                        <p class="text-sm text-slate-500">
-                                            大数据分析 / 85k+ 安装
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-4 text-right">
-                                <button
-                                        class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover"
-                                >
-                                    立即使用
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="border-b border-slate-200">
-                            <td class="py-4 pl-2">
-                      <span
-                              class="inline-block w-8 h-8 rounded-full bg-orange-200 text-white text-center leading-8 font-bold"
-                      >
-                        3
-                      </span>
-                            </td>
-                            <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                            class="w-12 h-12 rounded-lg neo-sm bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center text-white"
-                                    >
-                                        <i class="fas fa-paint-brush"> </i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-secondary">
-                                            创意AI作画
-                                        </h4>
-                                        <p class="text-sm text-slate-500">
-                                            AI生成 / 78k+ 安装
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-4 text-right">
-                                <button
-                                        class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover"
-                                >
-                                    立即使用
-                                </button>
-                            </td>
-                        </tr>
-                        <tr class="border-b border-slate-200">
-                            <td class="py-4 pl-2">
-                      <span
-                              class="inline-block w-8 h-8 rounded-full bg-slate-200 text-slate-600 text-center leading-8 font-bold"
-                      >
-                        4
-                      </span>
-                            </td>
-                            <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                            class="w-12 h-12 rounded-lg neo-sm bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center text-white"
-                                    >
-                                        <i class="fas fa-shield-alt"> </i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-secondary">云盾安全</h4>
-                                        <p class="text-sm text-slate-500">
-                                            云安全 / 62k+ 安装
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-4 text-right">
-                                <button
-                                        class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover"
-                                >
-                                    立即使用
-                                </button>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="py-4 pl-2">
-                      <span
-                              class="inline-block w-8 h-8 rounded-full bg-slate-200 text-slate-600 text-center leading-8 font-bold"
-                      >
-                        5
-                      </span>
-                            </td>
-                            <td class="py-4">
-                                <div class="flex items-center gap-4">
-                                    <div
-                                            class="w-12 h-12 rounded-lg neo-sm bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center text-white"
-                                    >
-                                        <i class="fas fa-microphone"> </i>
-                                    </div>
-                                    <div>
-                                        <h4 class="font-semibold text-secondary">
-                                            语音转文字Pro
-                                        </h4>
-                                        <p class="text-sm text-slate-500">
-                                            AI工具 / 55k+ 安装
-                                        </p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="py-4 text-right">
-                                <button
-                                        class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover"
-                                >
-                                    立即使用
-                                </button>
-                            </td>
-                        </tr>
+                                </td>
+                                <td class="py-4 text-right">
+                                    <a href="{{ $plugin['website'] }}" target="_blank" class="px-5 py-2 bg-primary text-white rounded-xl neo-sm btn-hover">
+                                        查看详情
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
                         </tbody>
                     </table>
                 </div>
