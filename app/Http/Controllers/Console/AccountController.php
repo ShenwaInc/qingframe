@@ -363,11 +363,11 @@ class AccountController extends Controller
             $post['description'] = trim($post['description']);
             $res = AccountService::createAccount($post, $_W['uid']);
             $status = !is_error($res);
-            $uniacid = $res['uniacid'] ?? 0;
-            SystemLogs::userOperation('创建平台', 'account:create', $res['message']??"平台ID：{$uniacid}，名称：{$post['name']}", (bool)$status, $res);
+            SystemLogs::userOperation('创建平台', 'account:create', $res['message']??"平台ID：{$res['uniacid']}，名称：{$post['name']}", (bool)$status, $res);
             if (!$status){
                 return $this->message('saveFailed');
             }
+            $uniacid = $res['uniacid'] ?? 0;
             return $this->message('createSuccessfully',wurl('account/profile',array('uniacid'=>$uniacid)),'success');
         }
         $storage = serv('storage', 0);
