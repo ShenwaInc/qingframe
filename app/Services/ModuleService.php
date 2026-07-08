@@ -439,17 +439,12 @@ class ModuleService
             }
 
             $module_info['recycle_info'] = array();
-            $module_info['base_path'] = 'public/addons';
-            $module_info['is_delete'] = $is_delete = false;
-            if (!is_dir(base_path($module_info['base_path']. '/' . $name))){
-                $module_info['base_path'] = 'apps';
-            }
-            if (!is_dir(base_path($module_info['base_path'] . '/' . $name))){
-                $module_info['is_delete'] = $is_delete = true;
-            }else{
-                $recycle_info = DB::table('modules_recycle')->where('name',$name)->first();
+            $module_info['base_path'] = config('system.setting.addon_dir', 'addons');
+            $module_info['is_deleted'] = !is_dir(base_path($module_info['base_path'] . '/' . $name));
+            if (!$module_info['is_deleted']){
+                $recycle_info = DB::table('modules_recycle')->where('name', $name)->first();
                 if (!empty($recycle_info)) {
-                    $is_delete = true;
+                    $module_info['is_deleted'] = true;
                     $account_support = array(
                         'account_support' => array(
                             'type' => 'account',
@@ -465,10 +460,10 @@ class ModuleService
                             $module_info['recycle_info'][$support] = empty($recycle_info[1][$support]) ? 0 : 1;
                         }
                         if ($module_info[$support] == $value['support'] && empty($module_info['recycle_info'][$support])) {
-                            $is_delete = false;
+                            $module_info['is_deleted'] = false;
                         }
                     }
-                    $module_info['is_delete'] = $is_delete;
+
                 }
             }
 
@@ -476,7 +471,7 @@ class ModuleService
             cache_write($cacheKey, $module_info);
         }
 
-        if (!$enabled && !empty($module['is_delete'])) {
+        if (!$enabled && !empty($module['is_deleted'])) {
             return array();
         }
 

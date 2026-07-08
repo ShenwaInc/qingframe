@@ -229,8 +229,8 @@ class AccountController extends Controller
         if (!empty($enabled_modules)){
             foreach ($enabled_modules as $key=>$value){
                 $module = ModuleService::fetch($key);
-                if (empty($module) || !empty($module['is_delete'])) continue;
-                //$value['logo'] = tomedia($value['logo']);
+                if (empty($module) || !empty($module['is_deleted'])) continue;
+                $value['logo'] = ModuleService::getLogoUrl($module['logo'], $key);
                 $return['modules'][$key] = $value;
             }
         }

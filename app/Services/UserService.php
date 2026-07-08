@@ -268,6 +268,7 @@ class UserService
                 $module = ModuleService::fetch($component['identity']);
                 if (empty($module)) continue;
                 $component['application_type'] = $module['application_type'];
+                $component['logo'] = ModuleService::getLogoUrl($module['logo'], $component['identity']);
                 $modules[$component['identity']] = $component;
             }
         }
