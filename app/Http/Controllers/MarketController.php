@@ -48,6 +48,7 @@ class MarketController extends Controller
             ['title'=>'社交群聊', 'list'=>[], 'id'=>'social', 'icon'=>'fas fa-users'],
             ['title'=>'其他应用', 'list'=>[], 'id'=>'other', 'icon'=>'fas fa-ellipsis-h']
         );
+        $plugin_tops = [];
         if (!empty($plugins)){
             $plugin_features = array_filter($plugins, function ($item) {
                 return $item['featured'] == 1;
@@ -57,6 +58,10 @@ class MarketController extends Controller
                     return strexists($plugin['tags']??$plugin['name'], $item['title']);
                 });
             }
+            usort($plugins, function ($a, $b) {
+                return $b['downloads'] - $a['downloads'];
+            });
+            $plugin_tops = array_slice($plugins, 0, 10);
         }
         $user = $request->user();
         if (!empty($user)){
@@ -65,8 +70,8 @@ class MarketController extends Controller
             $_W['user'] = array_merge($user->toArray(), $profile?:[]);
             $_W['uid'] = $user->uid;
         }
-        $cloudServers = MSService::cloudServers(1, $keyword, true);
-        return $this->globalView('market', ['title'=>'轻如云市场', 'plugins'=>$plugin_features, 'category'=>$category, 'curPage'=>'market', 'servers'=>$cloudServers?:[]]);
+        $cloudServers = MSService::cloudServers(1, $keyword, true, 1);
+        return $this->globalView('market', ['title'=>'轻如云市场', 'plugins'=>$plugin_features, 'tops'=>$plugin_tops, 'category'=>$category, 'curPage'=>'market', 'servers'=>$cloudServers?:[]]);
     }
 
     /**

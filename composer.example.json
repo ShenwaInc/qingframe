@@ -54,7 +54,7 @@
     "autoload": {
         "psr-4": {
             "App\\": "app/",
-            "Addons\\": "addons/",
+            "Addons\\": "public/addons/",
             "Server\\": "servers/"
         },
         "classmap": [
