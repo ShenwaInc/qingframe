@@ -51,7 +51,7 @@ class CloudService
                         $com['is_deleted'] = true;
                     }
                 }
-                $com['logo'] = app_asset($com['logo'], $com['modulename']);
+                $com['logo'] = ModuleService::getLogoUrl($com['logo'], $com['modulename']);
                 $com['lastUpdated'] = $com['updatetime'] ? date('Y/m/d H:i',$com['updatetime']) : __('installFirstTime');
                 $com['installTime'] = date('Y/m/d H:i',$com['addtime']);
                 $com['expireDate'] = '';
@@ -195,7 +195,7 @@ class CloudService
                         $com = $ManiFest['application'];
                         $com['base_path'] = $path;
                         $com['is_deleted'] = false;
-                        $com['logo'] = app_asset($com['logo'], $identity);
+                        $com['logo'] = ModuleService::getLogoUrl($com['logo'], $identity);
                         $com['localUpgradable'] = false;
                         if (!empty($comCloud)){
                             // 从云端安装
@@ -285,7 +285,7 @@ class CloudService
                 $com['installed'] = false;
                 $com['expireDate'] = '';
                 $com['base_path'] = $path;
-                $com['logo'] = route('admin.addons.logo', ['name'=>$identity, 'path'=>$com['logo']]);
+                $com['logo'] = ModuleService::getLogoUrl($com['logo'], $identity);
                 $com['lastUpdated'] = '-';
                 if(DEVELOPMENT){
                     $installUrl = wurl('module/install', array('nid'=>$identity, 'from'=>$path));

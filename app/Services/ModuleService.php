@@ -29,6 +29,18 @@ class ModuleService
         return $result;
     }
 
+    static function getLogoUrl($url, $name): string
+    {
+        if (Str::startsWith($url, 'http://') || Str::startsWith($url, 'https://')){
+            return $url;
+        }
+        if (Str::startsWith($url, '/') && file_exists(public_path($url))){
+            return asset($url);
+        }
+        $logo = str_replace(['/addons/'.$name.'/', 'addons/'.$name.'/'], '', $url);
+        return route('admin.addons.logo', ['name'=>$name, 'path'=>str_replace('/', '||', $logo)]);
+    }
+
     static function maintenance($identity, $maintenance=1){
         $cloudIdentity = self::SysPrefix($identity);
         return DB::table('gxswa_cloud')->where('identity', $cloudIdentity)->update(['maintenance'=>intval($maintenance)]);

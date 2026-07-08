@@ -439,7 +439,7 @@ function session_exit($print=''){
 }
 
 function tablename($table) {
-    $prefix = env("DB_PREFIX", 'ims_');
+    $prefix = config('database.connections.mysql.prefix', 'qing_');
     return "`$prefix$table`";
 }
 
