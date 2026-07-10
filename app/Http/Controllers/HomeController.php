@@ -45,7 +45,8 @@ class HomeController extends Controller
         $App->initialize($request);
 
         $uniacid = (int)DB::table('uni_settings')->where('bind_domain', $request->server('HTTP_HOST'))->value('uniacid');
-        if (!empty($uniacid) && env('APP_FORCE_DOMAIN', false)){
+        $force_domain = config('system.setting.force_domain', '');
+        if (!empty($uniacid) && !empty($force_domain)){
             if (Auth::check()){
                 return redirect("/console/account/{$uniacid}");
             }else{

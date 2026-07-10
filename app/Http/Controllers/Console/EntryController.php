@@ -11,7 +11,7 @@ class EntryController extends Controller
 
     function index(Request $request){
         $domain = $_SERVER['HTTP_HOST'];
-        $domainApp = env('APP_URL', '');
+        $domainApp = config('app.url');
         if (!strexists($domainApp, $domain)){
             //绑定域名自动处理
             $bindUniacid = DB::table('uni_settings')->where('bind_domain', $domain)->value('uniacid');

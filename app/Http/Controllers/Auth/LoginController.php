@@ -35,7 +35,7 @@ class LoginController extends Controller
      */
     public function __construct()
     {
-        $appSecurityEntrance = env("APP_SECURITY_ENTRANCE", "/");
+        $appSecurityEntrance = config('system.safe.security_entrance', "/");
         if (!empty($appSecurityEntrance) && $appSecurityEntrance!="/"){
             $securityEntrance = session()->get("securityEntrance");
             if (empty($securityEntrance)){

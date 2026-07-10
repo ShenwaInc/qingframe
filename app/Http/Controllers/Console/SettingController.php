@@ -533,12 +533,12 @@ class SettingController extends Controller
                 return $this->message('savedSuccessfully',wurl('setting'),'success');
             }
         }elseif ($op=='appSecurity'){
-            $appSecurityEntrance = env("APP_SECURITY_ENTRANCE");
+            $appSecurityEntrance = config('system.safe.security_entrance');
             $SecurityCode = $request->input('SecurityCode', "");
             $res = true;
             if ($appSecurityEntrance!=$SecurityCode){
                 if (is_null($appSecurityEntrance)){
-                    $TIMEZONE = env("APP_TIMEZONE");
+                    $TIMEZONE = config('system.setting.timezone', 'Asia/Shanghai');
                     $replace = <<<EOF
 APP_TIMEZONE=$TIMEZONE
 APP_SECURITY_ENTRANCE=$SecurityCode

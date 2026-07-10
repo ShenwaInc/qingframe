@@ -32,7 +32,7 @@ class AuthController extends Controller
     }
 
     public function Login(Request $request){
-        $appSecurityEntrance = env("APP_SECURITY_ENTRANCE", "/");
+        $appSecurityEntrance = config('system.safe.security_entrance', "/");
         if (!empty($appSecurityEntrance) && $appSecurityEntrance!="/"){
             $securityEntrance = session()->get("securityEntrance");
             if (empty($securityEntrance)){
@@ -87,7 +87,7 @@ class AuthController extends Controller
     }
 
     public function Entry(Request $request, $uniacid){
-        $appSecurityEntrance = env("APP_SECURITY_ENTRANCE", "/");
+        $appSecurityEntrance = config('system.safe.security_entrance', "/");
         if (!empty($appSecurityEntrance) && $appSecurityEntrance!="/"){
             $securityEntrance = session()->get("securityEntrance");
             if (empty($securityEntrance)){

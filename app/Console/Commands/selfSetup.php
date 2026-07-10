@@ -166,15 +166,15 @@ class selfSetup extends Command
 
         //4.初始化云服务
         DB::table('gxswa_cloud')->insert(array(
-            'identity'=>env('APP_IDENTITY', 'swa_framework_laravel'),
+            'identity'=>\config('system.identity', 'swa_framework_laravel'),
             'name'=>'轻如云系统V1',
             'modulename'=>'',
             'type'=>0,
             'logo'=>'//shenwahuanan.oss-cn-shenzhen.aliyuncs.com/images/4/2021/08/pK8iHw0eQg5hHgg4Kqe5E1E1hSBpZS.png',
             'website'=>'https://www.gxswa.com/laravel/',
             'rootpath'=>'',
-            'version'=>env('APP_VERSION'),
-            'version_code'=>(int)env('APP_RELEASE'),
+            'version'=>\config('system.version', '1.0.0'),
+            'version_code'=>(int)\config('system.versionCode', 2026071001),
             'addtime'=>time(),
             'dateline'=>time()
         ));
@@ -204,7 +204,7 @@ class selfSetup extends Command
 
         //6.更新环境变量
         if (!empty($authKey)){
-            $oldKey = env("APP_AUTHKEY");
+            $oldKey = \config('system.setting.authkey');
             CloudService::CloudEnv("APP_AUTHKEY=$oldKey", "APP_AUTHKEY=$authKey");
         }
 

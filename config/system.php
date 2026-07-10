@@ -4,8 +4,8 @@ return [
     'name'=>env('APP_NAME'),
     'url'=>env('APP_URL'),
     'identity'=>env('APP_IDENTITY', 'swa_framework_laravel'),
-    'version'=>env("APP_VERSION",'1.0.0'),
-    'versionCode'=>env('APP_RELEASE',2026050701),
+    'version'=>env("APP_VERSION",'1.9.26'),
+    'versionCode'=>env('APP_RELEASE',2026071001),
     'defaultModule'=>env('APP_MODULE',''),
     'debugMode'=>(bool)env('APP_DEBUG', false),
     'setting'=>array(
@@ -27,6 +27,7 @@ return [
         ),
         'proxy'=>['host'=>'','auth'=>''],
         'force_https'=>env('APP_FORCE_HTTPS', 0),
+        'force_domain'=>env('APP_FORCE_DOMAIN', ''),
         'addon_dir'=>env('APP_ADDON_DIR', 'public/addons'),
         'addon_prefix'=>env('APP_MODULE_PREFIX', 'laravel_module_')
     ),
@@ -49,6 +50,7 @@ return [
         'header_column'=>env('CDN_REAL_IP_HEADER', 'x-forwarded-for')
     ],
     'log'=>[
-        'slow_query_threshold'=>env('LOG_SLOW_QUERY', 0)
+        'slow_query_threshold'=>env('LOG_SLOW_QUERY', 0),
+        'auto_clear_plan'=>env('LOG_AUTO_CLEAR', '')
     ]
 ];

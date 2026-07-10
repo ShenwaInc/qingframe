@@ -192,7 +192,7 @@ class SystemLogs extends Model
     */
     public static function autoClear()
     {
-        $plans = env('LOG_AUTO_CLEAR', '');
+        $plans = config('system.log.auto_clear_plan', '');
         if (!$plans) return 0;
         $deleted = 0;
         foreach (explode('|', $plans) as $plan){

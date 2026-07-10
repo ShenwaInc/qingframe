@@ -497,7 +497,7 @@ class CacheService
             }
         }
 
-        $cache_key = env('APP_AUTHKEY') . ':' . $cache_key;
+        $cache_key = config('system.setting.authkey') . ':' . $cache_key;
         if (strlen($cache_key) > 100) {
             trigger_error('Cache name is over the maximum length');
         }

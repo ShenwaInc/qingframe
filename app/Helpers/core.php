@@ -567,7 +567,7 @@ function pdo_run($sql) {
 }
 
 function pdo_query($sql, $params = array()) {
-    $prefix = env("DB_PREFIX", 'ims_');
+    $prefix = config('database.connections.mysql.prefix', 'qing_');
     $sql = str_replace(array("ims_", "ENGINE=MyISAM"), array($prefix, "ENGINE=InnoDB"), $sql);
     return DB::statement($sql, $params);
 }
