@@ -238,10 +238,10 @@ class InstallController extends Controller
     public function render(){
         $this->checkInstalled();
         if (!$this->installer['isagree']){
-            return redirect()->action('installController@index');
+            return redirect()->action('InstallController@index');
         }
         if (isset($this->installer['database']['unix_socket'])){
-            return redirect()->action('installController@database');
+            return redirect()->action('InstallController@database');
         }
         $data = $this->installer;
         $data['appName'] = $this->defaultParams['aName'];
