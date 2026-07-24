@@ -39,7 +39,6 @@ class ModuleController extends Controller
         $WeModule = new WeModule();
         try {
             $site = $WeModule->create($moduleName);
-            $nameSpace = 'Addons';
             if (empty($site)){
                 SystemLogs::systemRunning(
                     "模块请求异常：{$moduleName}",
@@ -64,10 +63,10 @@ class ModuleController extends Controller
                 return $site->ConsoleRequest($request, $segment1, $segment2);
             }
 
-            $className = $nameSpace . "\\".$moduleName."\app\Controllers\web\\".ucfirst($segment1)."Controller";
+            $className = "Addons\\".$moduleName."\app\Controllers\web\\".ucfirst($segment1)."Controller";
             $method = $segment2;
             if (!class_exists($className)){
-                $className = $nameSpace . "\\".$moduleName."\app\Controllers\web\IndexController";
+                $className = "Addons\\".$moduleName."\app\Controllers\web\IndexController";
                 if (class_exists($className)){
                     $method = $segment1;
                     $segment1 = 'index';
@@ -84,10 +83,6 @@ class ModuleController extends Controller
                 $instance->uniacid = $_W['uniacid'];
                 $_W['moduleController'] = $segment1;
                 $_W['moduleMethod'] = $method;
-                DB::table('users_operate_history')->updateOrInsert(
-                    array('uid'=>$_W['uid'],'uniacid'=>$_W['uniacid'],'module_name'=>$moduleName),
-                    array('createtime'=>TIMESTAMP,'type'=>2)
-                );
                 if (method_exists($instance, 'init')){
                     $instance->init($request);
                 }
@@ -99,10 +94,6 @@ class ModuleController extends Controller
                 }
                 $_W['moduleController'] = $segment1;
                 $_W['moduleMethod'] = $method;
-                DB::table('users_operate_history')->updateOrInsert(
-                    array('uid'=>$_W['uid'],'uniacid'=>$_W['uniacid'],'module_name'=>$moduleName),
-                    array('createtime'=>TIMESTAMP,'type'=>2)
-                );
                 return $site->$method($request);
             }
         }catch (\Exception $exception){

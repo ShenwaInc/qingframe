@@ -85,22 +85,22 @@ function assets($path, $secure = null){
 }
 
 if (!function_exists('app_asset')){
-    function app_asset($path, $name): string
+    function app_asset($path, $name, $secure=null): string
     {
         if (Str::startsWith($path, 'http') || empty($path)){
             return $path;
         }
         if (Str::startsWith($path, '/') && file_exists(public_path($path))){
-            return asset($path);
+            return asset($path, $secure);
         }
         $path = ltrim($path, '/');
         if (Str::startsWith($path, "addons/{$name}/")){
             $path = str_replace("addons/{$name}/", "", $path);
         }
         if (Str::startsWith(APP_ADDON_DIR, 'public') && is_dir(public_path("addons/{$name}/public"))){
-            return asset("addons/{$name}/public/" . $path);
+            return asset("addons/{$name}/public/" . $path, $secure);
         }
-        return asset("addons/{$name}/" . $path);
+        return asset("addons/{$name}/" . $path, $secure);
     }
 
     function app_assetPath($path, $name)
