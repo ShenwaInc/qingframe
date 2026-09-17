@@ -16,6 +16,7 @@ class Controller extends BaseController
 
     public $moduleName;
     public $moduleSite;
+    public $moduleConfig;
 
     /**
      * 统一抛出响应
@@ -83,7 +84,13 @@ class Controller extends BaseController
         }catch (\Exception $e){
             app('view')->addNamespace($this->moduleName, $viewPath);
         }
-        return View::make($this->moduleName . "::$view", $data, ['_W'=>$GLOBALS['_W'], '_GPC'=>$GLOBALS['_GPC']]);
+        return View::make($this->moduleName . "::$view", $data, [
+            '_W'=>$GLOBALS['_W'],
+            '_GPC'=>$GLOBALS['_GPC'],
+            'moduleName'=>$this->moduleName,
+            'moduleSite'=>$this->moduleSite?:$this,
+            'moduleConfig'=>$this->moduleConfig?:[]
+        ]);
     }
 
     public function moduleAccount(Request $request, $moduleName='')

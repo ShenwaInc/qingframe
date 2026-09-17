@@ -28,7 +28,7 @@ return [
         'proxy'=>['host'=>'','auth'=>''],
         'force_https'=>env('APP_FORCE_HTTPS', 0),
         'force_domain'=>env('APP_FORCE_DOMAIN', ''),
-        'addon_dir'=>env('APP_ADDON_DIR', 'public/addons'),
+        'addon_dir'=>env('APP_ADDON_DIR', 'addons'),
         'addon_prefix'=>env('APP_MODULE_PREFIX', 'laravel_module_')
     ),
     'site'=>array(
