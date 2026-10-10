@@ -19,7 +19,7 @@ define('QingRelease', config('system.versionCode'));
 define('QingDebug', config('system.debugMode'));
 define('APP_ADDON_DIR', config('system.setting.addon_dir', 'addons'));
 
-error_reporting(E_ERROR);
+error_reporting(QingDebug?(E_ALL & ~E_NOTICE):E_ERROR);
 global $_W,$_GPC;
 $_W = $_GPC = array();
 

@@ -537,15 +537,15 @@ function pdo_count($tablename, $condition = array(), $cachetime = 15) {
     return DB::table($tablename)->where($condition)->count();
 }
 
-function pdo_indexexists($tablename, $indexname = ''){
+function pdo_indexexists($tablename, $name = ''){
     if (!Schema::hasTable($tablename)){
         return false;
     }
-    if (!empty($indexname)){
-        $indexs = DB::select("SHOW INDEX FROM ".tablename($tablename));
-        if (!empty($indexs) && is_array($indexs)) {
-            foreach ($indexs as $row) {
-                if ($row['Key_name'] == $indexname) {
+    if (!empty($name)){
+        $list = DB::select("SHOW INDEX FROM ".tablename($tablename));
+        if (!empty($list) && is_array($list)) {
+            foreach ($list as $row) {
+                if ($row['Key_name'] == $name) {
                     return true;
                 }
             }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class MemberService
 {
@@ -87,7 +88,12 @@ class MemberService
             $member = $wechat->getUserByOpenid($openid);
         }else{
             $member = serv('ucenter')->getUser(intval($openid));
-            $member['openid'] = $member['uid'];
+            Log::debug("MemberService/AuthFetch", [
+                'openid'=>$openid,
+                'member'=>$member,
+                'auth'=>$auth
+            ]);
+            $member['openid'] = $member['uid']??0;
         }
         if (empty($member) || is_error($member)) return array('uid'=>0);
         if ($auth){

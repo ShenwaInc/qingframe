@@ -311,7 +311,11 @@ class WeModule
             require $file;
             session_exit();
         }
+        if(method_exists($this, $name)){
+            return $this->$name(...$param);
+        }
         abort(404, "模块方法{$name}不存在");
+        return '';
     }
 
 }

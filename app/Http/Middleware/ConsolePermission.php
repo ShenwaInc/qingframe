@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 
 define('IN_SYS', true);
+define('Qing_SYSTEM', true);
 include_once app_path("Helpers/web.php");
 
 class ConsolePermission

@@ -297,6 +297,9 @@ class ModuleService
         $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identity%")->get();
         foreach ($extraModules as $item){
             $modules = unserialize($item->modules);
+            if (!is_array($modules)){
+                continue;
+            }
             foreach ($modules as $key=>$module){
                 if ($module['identity']==$identity){
                     $modules[$key] = [
@@ -403,6 +406,17 @@ class ModuleService
         $extraModules = DB::table('uni_account_extra_modules')->where('modules', 'like', "%$identifier%")->get();
         foreach ($extraModules as $item){
             $modules = unserialize($item->modules);
+            if (!is_array($modules)){
+                // modules 字段反序列化失败（数据损坏/为空/历史遗留格式），跳过并记录，避免 foreach 报错
+                SystemLogs::systemRunning(
+                    '模块卸载清理异常数据',
+                    'module.uninstall.' . $identifier,
+                    "租户额外模块表存在无法反序列化的 modules 数据，已跳过（id: {$item->id}）",
+                    false,
+                    ['module_identity' => $identifier, 'extra_module_id' => $item->id]
+                );
+                continue;
+            }
             foreach ($modules as $key=>$module){
                 if ($module['identity']==$identifier){
                     unset($modules[$key]);
