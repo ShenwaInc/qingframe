@@ -1,0 +1,66 @@
+name: qingframe
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: qingframe-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/app.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+    restart: unless-stopped
+
+  php:
+    build: ./docker/php
+    image: qingframe-php:7.4
+    container_name: qingframe-php
+    # 宿主目录经 9p/drvfs 挂载时 php-fpm worker 打开脚本恒报 EPERM，
+    # 改用 CLI SAPI 的内置服务器承载（nginx 反代到 8080）
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8080"]
+    environment:
+      PHP_CLI_SERVER_WORKERS: 8
+    volumes:
+      - ./:/var/www/html
+      - ./docker/php/app.ini:/usr/local/etc/php/conf.d/zz-app.ini:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: qingframe-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: dev5_qingruyun
+      MYSQL_USER: dev5_qingruyun
+      MYSQL_PASSWORD: GFa3sYfCDGW5TaD2
+      TZ: Asia/Shanghai
+    command:
+      # PHP 7.4 的 mysqlnd 对 caching_sha2 支持不稳，使用经典认证插件
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --max-allowed-packet=512M
+      - --innodb-buffer-pool-size=768M
+      - --disable-log-bin
+    ports:
+      - "3307:3306"
+    volumes:
+      - qingframe-mysql-data:/var/lib/mysql
+      # 首次初始化（数据卷为空时）自动导入
+      - ./dev5_qingruyun_2026-09-08_04-17-33_mysql_data_VN0r6.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      # 首次启动需导入 386MB SQL，预留 15 分钟导入窗口
+      start_period: 900s
+    restart: unless-stopped
+
+volumes:
+  qingframe-mysql-data:
