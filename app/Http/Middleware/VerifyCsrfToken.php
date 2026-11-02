@@ -21,6 +21,8 @@ class VerifyCsrfToken extends Middleware
     protected $except = [
         //
         'payment/*',
-        'api/wechat/*'
+        'api/wechat/*',
+        'app/m/swa_meeting/user/save',
+        'app/m/swa_meeting/user/upload_avatar',
     ];
 }
