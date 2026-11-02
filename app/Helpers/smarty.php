@@ -144,18 +144,22 @@ if(!function_exists('tpl_form_field_daterange')){
 		$(function(){
 			$(".daterange.daterange-date").each(function(){
 				var elm = this;
-				$(this).daterangepicker({
-					startDate: $(elm).prev().prev().val() || moment("不限", "Y"),
-					endDate: $(elm).prev().val() || moment("不限", "Y"),
-					format: "YYYY-MM-DD",
-					clear: '. $clear .'
-				}, function(start, end){
+				var update = function(start, end){
 					start = start.toDateStr().indexOf("0000-01-01") != -1 ? "" : start.toDateStr();
 					end = end.toDateStr().indexOf("0000-01-01") != -1 ? "" : end.toDateStr();
 					var html = (start == "" ? "不限时间" : start) + (start == "" && end === "" ? "" : (" 至" + end))
 					$(elm).find(".date-title").html(html);
 					$(elm).prev().prev().val(start);
 					$(elm).prev().val(end);
+				};
+				$(this).daterangepicker({
+					startDate: $(elm).prev().prev().val() || moment("不限", "Y"),
+					endDate: $(elm).prev().val() || moment("不限", "Y"),
+					format: "YYYY-MM-DD",
+					clear: '. $clear .'
+				}, update);
+				$(this).on("apply.daterangepicker", function(e, picker){
+					update(picker.startDate, picker.endDate);
 				});
 			});
 		});
@@ -172,6 +176,14 @@ if(!function_exists('tpl_form_field_daterange')){
 		$(function(){
 			$(".daterange.daterange-time").each(function(){
 				var elm = this;
+				var update = function(start, end){
+					start = start.toDateStr().indexOf("0000-01-01") != -1 ? "" : start.toDateTimeStr();
+					end = end.toDateStr().indexOf("0000-01-01") != -1 ? "" : end.toDateTimeStr();
+					var html = (start == "" ? "不限时间" : start) + (start == "" && end === "" ? "" : (" 至" + end))
+					$(elm).find(".date-title").html(html);
+					$(elm).prev().prev().val(start);
+					$(elm).prev().val(end);
+				};
 				$(this).daterangepicker({
 					startDate: $(elm).prev().prev().val() || moment("不限", "Y"),
 					endDate: $(elm).prev().val() || moment("不限", "Y"),
@@ -181,13 +193,9 @@ if(!function_exists('tpl_form_field_daterange')){
 					timePickerIncrement: 1,
 					minuteStep: 1,
 					clear: '. $clear .'
-				}, function(start, end){
-					start = start.toDateStr().indexOf("0000-01-01") != -1 ? "" : start.toDateTimeStr();
-					end = end.toDateStr().indexOf("0000-01-01") != -1 ? "" : end.toDateTimeStr();
-					var html = (start == "" ? "不限时间" : start) + (start == "" && end === "" ? "" : (" 至" + end))
-					$(elm).find(".date-title").html(html);
-					$(elm).prev().prev().val(start);
-					$(elm).prev().val(end);
+				}, update);
+				$(this).on("apply.daterangepicker", function(e, picker){
+					update(picker.startDate, picker.endDate);
 				});
 			});
 		});

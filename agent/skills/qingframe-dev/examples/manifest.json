@@ -1,0 +1,46 @@
+{
+    "application": {
+        "name": "留言板反馈",
+        "identifier": "feedback",
+        "version": "1.0.1",
+        "version_code": "2026100901",
+        "type": "business",
+        "module_type": "1",
+        "ability": "用户留言与意见反馈闭环管理",
+        "description": "一个完整的留言板反馈应用：用户可在前台提交留言，管理员在后台查看、审核、回复并删除留言，实现从提交到处理的完整业务闭环。",
+        "author": "神蛙科技",
+        "url": "https://www.gxit.org/",
+        "logo": "icon.png"
+    },
+    "servers": [
+        {
+            "id": "ucenter",
+            "version": "",
+            "description": "用户相关服务"
+        }
+    ],
+    "permissions": [
+        {
+            "name": "留言管理",
+            "route": "index",
+            "subPerm": [
+                {"name": "留言列表", "route": "main"},
+                {"name": "留言详情", "route": "detail"},
+                {"name": "回复留言", "route": "reply"},
+                {"name": "删除留言", "route": "remove"}
+            ]
+        }
+    ],
+    "install": {
+        "content": "install.php",
+        "drive": "php"
+    },
+    "upgrade": {
+        "content": "",
+        "drive": "php"
+    },
+    "uninstall": {
+        "content": "uninstall.php",
+        "drive": "php"
+    }
+}
