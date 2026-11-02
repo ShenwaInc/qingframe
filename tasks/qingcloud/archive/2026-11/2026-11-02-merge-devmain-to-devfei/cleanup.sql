@@ -1,0 +1,20 @@
+-- QC-038 合并回归后测试数据清理（号段+日期指纹，2026-10-20 起三批残留：QC-021 两轮 + 本轮）
+DELETE FROM ims_cloud_work_report WHERE order_id IN (SELECT id FROM z_tmp_wo);
+DELETE FROM ims_cloud_work_log WHERE order_id IN (SELECT id FROM z_tmp_wo);
+DELETE FROM ims_cloud_work_order WHERE id IN (SELECT id FROM z_tmp_wo);
+DELETE FROM ims_cloud_application_version WHERE id IN (SELECT id FROM z_tmp_ver);
+DELETE FROM ims_cloud_application_download WHERE site_id IN (SELECT id FROM z_tmp_site) OR application_id IN (SELECT id FROM z_tmp_app);
+DELETE FROM ims_cloud_website_authorize WHERE site_id IN (SELECT id FROM z_tmp_site) OR application_id IN (SELECT id FROM z_tmp_app);
+DELETE FROM ims_cloud_application WHERE id IN (SELECT id FROM z_tmp_app);
+DELETE FROM ims_cloud_website WHERE id IN (SELECT id FROM z_tmp_site);
+DELETE FROM ims_cloud_order WHERE user_id IN (SELECT user_id FROM z_tmp_u);
+DELETE FROM ims_cloud_user_flow WHERE user_id IN (SELECT user_id FROM z_tmp_u);
+DELETE FROM ims_cloud_secret_key WHERE user_id IN (SELECT user_id FROM z_tmp_u);
+DELETE FROM ims_cloud_code WHERE code LIKE 'TESTCODE%' OR user_id IN (SELECT user_id FROM z_tmp_u);
+DELETE FROM ims_cloud_goods_plan WHERE sku_id IN (SELECT id FROM ims_cloud_goods_sku WHERE goods_id BETWEEN 72 AND 92);
+DELETE FROM ims_cloud_goods_sku WHERE goods_id BETWEEN 72 AND 92;
+DELETE FROM ims_cloud_goods WHERE id BETWEEN 72 AND 92;
+DELETE FROM ims_cloud_user_log WHERE user_id IN (SELECT user_id FROM z_tmp_u);
+DELETE FROM ims_mc_members WHERE uid IN (SELECT uid FROM ims_cloud_users WHERE user_id IN (SELECT user_id FROM z_tmp_u));
+DELETE FROM ims_cloud_users WHERE (phone LIKE '137%' OR phone LIKE '138%' OR phone LIKE '139%') AND created_at >= '2026-10-20';
+DROP TABLE z_tmp_u, z_tmp_app, z_tmp_site, z_tmp_wo, z_tmp_ver;
