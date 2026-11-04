@@ -496,7 +496,7 @@ class CloudService
                 if (!is_dir($target.$folder)){
                     $dirDiff = $item;
                 }else{
-                    $structure = self::CloudCompare($item[1],$target,$folder.'/');
+                    $structure = self::CloudCompare($item[1],$target,$folder.'/', $ignore);
                     if (!empty($structure)){
                         $dirDiff = array($item[0],$structure);
                     }
