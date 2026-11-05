@@ -62,3 +62,6 @@ yarn-error.log
 /agent/Todo.md
 /needUpdate.bin
 /.workbuddy/
+# 本地 mysql 初始化 dump（大文件不入库，放入即被首次启动自动导入）
+/docker/mysql-init/*
+!/docker/mysql-init/.gitkeep
