@@ -1,0 +1,126 @@
+# swa_meeting 开发总索引
+
+> **所有 swa_meeting 任务开始前必读本文件**，恢复上下文后再动手。任务登记表在文末，
+> 每次任务新建/状态变更时同步更新。状态：待开始 / 进行中 / 已完成 / 已搁置 / 已取消。
+
+---
+
+## 一、应用速览
+
+| 项 | 值 |
+| --- | --- |
+| 应用名称 | 网络视频会议系统 |
+| 标识（identity） | `swa_meeting` |
+| 当前版本 | 1.8.6（version_code 2026110506）—— SM-009 语音无声回归修复/关视频全房间同步/弹层与角标样式交付 |
+| 类型 | business 内置应用（module_type=1） |
+| 开发商 | 神蛙科技（gxit.org） |
+| 代码位置 | `/Users/shenwa/dev/qingframe/addons/swa_meeting/`（独立 git 仓库） |
+| 远程仓库 | `https://e.coding.net/shenwa/qingframe-apps/swa_meeting.git` |
+| 开发分支 | `dev-main`（master 由用户手动合并；`dev-openclaw` 为历史迁移分支） |
+| 依赖微服务 | ucenter（用户） |
+| 核心依赖 | 腾讯云 TRTC 实时音视频（Web SDK 4.15.22）、微信公众号 OAuth/JS-SDK |
+| 产品定位 | 纯 Web 端轻量会议 SaaS：视频会议 / 语音会议 / CDN 云直播三模式，免装免登录，链接/扫码即入 |
+
+## 二、架构与目录地图
+
+```
+addons/swa_meeting/
+├── manifest.json            # 模块清单（版本号每次发布同步递增）
+├── site.php                 # 主入口：ConsoleRequest/AppRequest 路由分发
+├── install.php / uninstall.php / const.php
+├── app/
+│   ├── Controllers/
+│   │   ├── BaseMeetingController.php      # 基类：响应封装
+│   │   ├── web/MeetingWebController.php   # 后台：会议/会员/设置/额度套餐 CRUD
+│   │   ├── app/MeetingAppController.php   # 移动端视图（首页/建房/入会/个人中心）
+│   │   ├── app/AuthController.php         # 登录/注册/微信自动登录
+│   │   └── api/MeetingApiController.php   # 移动端 API（create/tuiroom_config/opt 分发）
+│   ├── Services/  RoomService / UserService / TrtcSigService（TRTC UserSig 签名）
+│   ├── Models/    MeetRoom / MeetSetting / MeetUser / MeetOrder / CreditLog / CreditPack
+│   └── Libraries/ TxCloud/TLSSigAPIv2 · Qrcode/phpqrcode
+├── views/
+│   ├── entry/   # 移动端（核心：room_meeting 会议页、room_index 首页、room_create 建房、
+│   │            #   room_join/scan_join/list、user_* 个人中心、login、room_meeting_voice）
+│   │   └── partials/  # 视频宫格布局(_video_layout_*)、底栏(_bottom_nav)、toast、音频头像
+│   └── site/    # 后台 layui（setting/log/user/credit_pack 及其 _edit）
+├── database/migrations/     # 5+ 迁移：room/setting/user/order/credit_log/…
+├── public/                  # 模块静态资源入口（框架 public/addons/swa_meeting 软链接指向此处）
+└── resource/assets/         # js（room-meeting.js 等版本化文件名防 CDN 缓存）、layui 等
+```
+
+> 任务档案与工具在本目录：`tasks/swa_meeting/`。其中 `tools/room-meeting-sim-test.js` 是会议页 JS 的行为仿真测试
+> （Node 环境模拟 Vue 2 initMethods 与 TRTC 单容器播放语义），改会议页 JS 前后都应跑一遍。
+
+## 三、关键路由与数据表
+
+**移动端**（`/app/m/swa_meeting/…`）：`room/index` 首页 · `room/create` 建房 · `room/meeting` 会议页 ·
+`room/join` / `room/join_by_code` / `room/scan_join` 入会 · `user/*` 个人中心 · `login`
+
+**后台**（`/console/m/swa_meeting/…`）：`log` 会议管理 · `user` 会员 · `setting` 系统设置 · `credit_pack` 额度套餐
+
+**API**（`/api/m/swa_meeting/…`）：`create` 建房 · `tuiroom_config` 会议配置 ·
+`doMobileRoom/doMobileUser?opt=…` 兼容 API（详见应用根 `API.md`，923 行完整接口文档）
+
+**数据表**：`swa_meet_room`（含 meeting_type 视频video/语音audio）· `swa_meet_setting`（key-value）·
+`swa_meet_user`（含 viptime/password）· `swa_meet_order` 订单 · `swa_meet_credit_log` 额度流水。
+所有表含 `uniacid` 多租户字段。
+
+## 四、开发约束（必须遵守）
+
+1. **禁止改框架源码**；应用逻辑全部在 `addons/swa_meeting/` 内；git 提交在应用仓库内执行，禁推框架主仓库。
+2. **Laravel 6 / PHP ^7.2 实际运行**（非 Laravel 12）：禁用 PHP 8 独有语法；DB facade paginate 在 L6 返回 Builder 而非 Paginator（历史踩坑）。
+3. **TRTC 原生 SDK 直连**（TUIRoomKit 已于 2026-06-29 彻底移除，仅历史参考）：Web SDK 当前 4.15.22。
+4. **严禁在服务器构建前端**（3.5GB 内存会 OOM）；构建只能在本地/受控 Docker 内做。
+5. **静态资源缓存**：会议页 JS 采用「文件名带版本号」破 CDN 缓存（当前 `public/assets/js/meeting/room-meeting-1.0.8.js`，引用在 `views/entry/room_meeting.blade.php`）。改动 JS 必须同步改名 + 升版本，并改 Blade 引用与 HUD `VERSION`。
+   - 改前先跑仿真测试：`node tasks/swa_meeting/tools/room-meeting-sim-test.js addons/swa_meeting/public/assets/js/meeting/room-meeting-X.js`（37 项断言：宫格行列、聚焦进出、duplicated play、语音离屏播放、mute-video 同步）。
+   - 改模板后跑编译+交互测试：`node tasks/swa_meeting/tools/room-meeting-template-test.js`（需 jsdom 装在 /tmp/node_modules；真实 vue.min.js 挂载，单击宫格角标切换等交互断言）。
+   - ⚠ **样式唯一源是 `public/assets/css/meeting.css`**：`_video_layout_css.blade.php` 已删除（它从未被 include，SM-006/007 曾改它而浏览器拿不到样式——SM-009 事故根因）。新增样式一律写进 meeting.css（页面以 ?t=time() 破缓存）。
+   - **自动播放策略**：进页无手势前 `stream.play()` 必被 NotAllowedError 拦截（TRTC 弹「恢复播放」框）；手势后由 JS 的手势钩子自动重放。改播放逻辑时务必保留该机制。
+   - **iOS 17 注意**：TRTC 对本地流用 `<canvas>` 渲染，容器内选择器要兼容 `video,canvas`。
+6. **响应约定**：控制器 `return $this->message(...)`，禁直接 `response()->json()`；调用微服务用 `serv('ucenter')->…`。
+7. **安装脚本先于 migrations 执行**：install.php 不得向迁移建的表写数据，种子写进迁移 `up()` 内；迁移须加 `hasTable` 幂等保护。
+8. **多租户**：`uniacid` 全覆盖；禁硬编码平台/站点 ID。
+9. 入口方法默认 `main()` 而非 `index()`；后台必须保留前台直达入口（按钮/复制链接/二维码）。
+10. 完整规范见框架根 [AGENTS.md](../../AGENTS.md) 与技能 qingframe-dev。
+
+## 五、开发历程与当前进度（2026-11-05 梳理）
+
+| 阶段 | 时间 | 提交量 | 内容 |
+| --- | --- | --- | --- |
+| 微擎→qingframe 迁移 | 2026-05（88 提交） | 高 | 整体迁移：Eloquent 替换 ThinkPHP ORM、Blade+layui 后台、Vue SPA 前台 legacy 保留、订单系统新增；见 `MIGRATION_REPORT.md` |
+| TUIRoomKit 尝试→弃用 | 2026-05~06（27 提交） | 中 | Phase1 集成后因服务器 OOM 与体积问题于 06-29 完全移除，改原生 TRTC SDK 直连 |
+| 功能补齐与修复 | 2026-07（44 提交） | 中 | 会员/额度套餐（credit_pack）、会议列表批量操作、CSRF 419 修复、L6 分页兼容、状态口径统一（0=已结束） |
+| 停滞期 | 2026-08~10 | 0 | 无提交 |
+| 实机回归大修 | 2026-11-03~04（38 提交） | 高 | 两天集中冲刺，详见下节 |
+
+**2026-11 冲刺内容（1.7.x → 1.8.0）**：
+- **11-03（UI/审查）**：审查 P0/P2 修复（jQuery 升级、install 补齐、userid 密码学随机）；用户端全线 UI 对齐腾讯会议设计稿（登录/注册/首页/创建会议/详情/个人中心）；扫码加入直达；9 位唯一会议编号。
+- **11-04（会议页多人协作攻坚）**：TRTC SDK 4.11.3→4.15.22 + stop/play 分离修复 duplicated play()；显式订阅视频轨；宫格布局直渲（弃用隐藏容器+移 DOM）；离开者实时移出；结束会议广播与 action sheet；HTTPS 反代下 JSSDK 签名 URL 误拼修复；迁移幂等保护全覆盖。
+
+**2026-11-05（1.8.1 / SM-004）**：修复「只显头像不显视频」「宫格布局不更新」两大硬伤。总根因是 `layoutTimer` 误写在 `methods`，被 Vue 2 `initMethods` 替换为 truthy noop，`updateLayout()` 防抖守卫永久短路、布局与渲染管道从未执行；同时重写播放管线（playTargets 记录流所在容器、stop→等待→play、失败重试、序号防错位），并清掉 pip 死代码与 `remote_vid_*` id 冲突。
+
+**当前状态**：多人会议核心链路（建房/加入/音视频/离开/结束）经两轮实机回归修复后基本收敛，版本 1.8.0 已发布；1.8.1 修复版代码已就绪，待实机回归。
+
+**待办线索（后续任务候选）**：
+- 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
+- 语音会议（room_meeting_voice，已统一复用视频视图）专项回归
+- 支付闭环（`doMobileCharge` + payResult 回调）真实环境验证
+- 微信 OAuth/JS-SDK 真实公众号全链路验证（本地不可用项）
+- MIGRATION_REPORT §6.2 验证清单未勾选项逐项核销
+- `swa_meet_order` 订单/额度体系与 credit_pack 的运营侧完善
+
+## 六、任务登记表
+
+| ID | 任务标题 | 状态 | 创建日期 | 完成日期 | 任务目录 |
+| --- | --- | --- | --- | --- | --- |
+| SM-001 | 开发前准备：进度分析 + 建立开发索引机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-dev-index-setup](archive/2026-11/2026-11-05-dev-index-setup/TASK.md) |
+| SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
+| SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
+| SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-009 | 四项细节修复：语音无声回归(离屏容器播放)/成员管理弹层对齐邀请弹层/角标样式交付(删孤立CSS partial)/关视频 mute-video 全房间同步（1.0.8 / 1.8.6） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-sm009-detail-fixes](archive/2026-11/2026-11-05-sm009-detail-fixes/TASK.md) |
+| SM-008 | 黑屏热修：SM-007 的 :class 未引号连字符键 empty-cell 触发 Vue 生产版静默吞错 → 空 render 整页黑屏（TRTC 弹窗照常）。一行修复 + 新增模板编译回归工具（1.8.5） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-blackscreen-hotfix](archive/2026-11/2026-11-05-blackscreen-hotfix/TASK.md) |
+| SM-007 | 会议界面 5 项交互优化：宫格规则(≤4人4宫格)/单击角标双击聚焦/关视频BUG(健康检查误自愈)/空格加号占位邀请/主持人成员管理(member_control 信令)（1.0.7 / 1.8.4） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-meeting-ui-overhaul](archive/2026-11/2026-11-05-meeting-ui-overhaul/TASK.md) |
+| SM-006 | 头像层遮挡视频画面修复：cellVideoOn + 模板 v-show（1.0.6 / 1.8.3） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-avatar-overlay-fix](archive/2026-11/2026-11-05-avatar-overlay-fix/TASK.md) |
+| SM-005 | 实机回归：播放成功仍不出画 → 手势钩子重放 + iOS17 canvas 兼容 + 健康自检（1.0.5 / 1.8.2） | 已完成（待实机复测） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-autoplay-black-fix](archive/2026-11/2026-11-05-autoplay-black-fix/TASK.md) |
+
+<!-- 新任务在此行上方插入，编号递增：SM-005、SM-006… -->
