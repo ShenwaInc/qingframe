@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名称 | 网络视频会议系统 |
 | 标识（identity） | `swa_meeting` |
-| 当前版本 | 1.8.6（version_code 2026110506）—— SM-009 语音无声回归修复/关视频全房间同步/弹层与角标样式交付 |
+| 当前版本 | 1.9.0（version_code 2026110601）—— SM-010 后台控制台改造（Tailwind + Vue3，新增套餐/录制/控制台） |
 | 类型 | business 内置应用（module_type=1） |
 | 开发商 | 神蛙科技（gxit.org） |
 | 代码位置 | `/Users/shenwa/dev/qingframe/addons/swa_meeting/`（独立 git 仓库） |
@@ -56,14 +56,17 @@ addons/swa_meeting/
 **移动端**（`/app/m/swa_meeting/…`）：`room/index` 首页 · `room/create` 建房 · `room/meeting` 会议页 ·
 `room/join` / `room/join_by_code` / `room/scan_join` 入会 · `user/*` 个人中心 · `login`
 
-**后台**（`/console/m/swa_meeting/…`）：`log` 会议管理 · `user` 会员 · `setting` 系统设置 · `credit_pack` 额度套餐
+**后台**（`/console/m/swa_meeting/…`）：`dashboard` 控制台概览 · `user` 会员（+`opt=add/edit`）·
+`log` 会议管理（`type=video|audio`）· `record` 录制管理（预留）· `package` 会议套餐（+`opt=add/edit`）·
+`setting` 系统设置 · `credit_pack` 额度套餐（旧版 layui，保留）
 
 **API**（`/api/m/swa_meeting/…`）：`create` 建房 · `tuiroom_config` 会议配置 ·
 `doMobileRoom/doMobileUser?opt=…` 兼容 API（详见应用根 `API.md`，923 行完整接口文档）
 
 **数据表**：`swa_meet_room`（含 meeting_type 视频video/语音audio）· `swa_meet_setting`（key-value）·
-`swa_meet_user`（含 viptime/password）· `swa_meet_order` 订单 · `swa_meet_credit_log` 额度流水。
-所有表含 `uniacid` 多租户字段。
+`swa_meet_user`（含 viptime/password）· `swa_meet_order` 订单 · `swa_meet_credit_log` 额度流水 ·
+`swa_meet_package` 会议套餐定义 · `swa_meet_user_package` 用户持包（剩余分钟/到期）·
+`swa_meet_record` 录制（预留）。所有表含 `uniacid` 多租户字段。
 
 ## 四、开发约束（必须遵守）
 
@@ -77,6 +80,11 @@ addons/swa_meeting/
    - ⚠ **样式唯一源是 `public/assets/css/meeting.css`**：`_video_layout_css.blade.php` 已删除（它从未被 include，SM-006/007 曾改它而浏览器拿不到样式——SM-009 事故根因）。新增样式一律写进 meeting.css（页面以 ?t=time() 破缓存）。
    - **自动播放策略**：进页无手势前 `stream.play()` 必被 NotAllowedError 拦截（TRTC 弹「恢复播放」框）；手势后由 JS 的手势钩子自动重放。改播放逻辑时务必保留该机制。
    - **iOS 17 注意**：TRTC 对本地流用 `<canvas>` 渲染，容器内选择器要兼容 `video,canvas`。
+   - **后台控制台（1.9.0 起）**：应用自有布局 `views/site/console/_layout.blade.php`，Tailwind（框架 `/static/tailwind/tailwind3.4.17.js`）+ Vue3（框架 `/static/vue/vue.global.js`），**零构建**，全部静态资源必须带 `?v={{ QingRelease }}`。
+     - 改模板后必跑：`php tasks/swa_meeting/tools/blade-compile-check.php addons/swa_meeting/views/site/console`（真实 Blade 编译 + 指令冲突预检 + 产物 `php -l`）。
+     - 改页面/接口后必跑：`node tasks/swa_meeting/tools/console-contract-check.js --verbose`（模板绑定↔JS 定义、opt↔后端分支、cfg 键↔page_json）。
+     - ⚠ **Vue 事件名撞 Blade 指令**：`@error` `@disabled` `@checked` `@selected` `@required` `@readonly` `@class` `@json` `@props` `@env` `@auth` `@can` `@lang` 都是 Blade 内置指令，用作 Vue 事件必须写 `v-on:xxx`，否则编译成未闭合 IF → 整页 500。
+     - Vue 插值一律 `v-text`/`v-html`，禁 `{{ }}`（会被 Blade 先吃掉）。
 6. **响应约定**：控制器 `return $this->message(...)`，禁直接 `response()->json()`；调用微服务用 `serv('ucenter')->…`。
 7. **安装脚本先于 migrations 执行**：install.php 不得向迁移建的表写数据，种子写进迁移 `up()` 内；迁移须加 `hasTable` 幂等保护。
 8. **多租户**：`uniacid` 全覆盖；禁硬编码平台/站点 ID。
@@ -117,6 +125,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-010 | 后台控制台改造：Tailwind + Vue3 全新控制台 UI（5 组菜单 9 个页面，列表全带关键词搜索，顶栏内容复刻换新样式）；新增会议套餐体系（3 张表 + CRUD + 用户持包发放）、录制管理（数据表预留 + 列表）、全局数据概览（会议/用户/订单/额度/套餐预警 + echarts 趋势）；新增 Blade 编译校验与页面契约检查工具（1.9.0） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm010-console-vue3-tailwind](archive/2026-11/2026-11-07-sm010-console-vue3-tailwind/TASK.md) |
 | SM-009 | 四项细节修复：语音无声回归(离屏容器播放)/成员管理弹层对齐邀请弹层/角标样式交付(删孤立CSS partial)/关视频 mute-video 全房间同步（1.0.8 / 1.8.6） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-sm009-detail-fixes](archive/2026-11/2026-11-05-sm009-detail-fixes/TASK.md) |
 | SM-008 | 黑屏热修：SM-007 的 :class 未引号连字符键 empty-cell 触发 Vue 生产版静默吞错 → 空 render 整页黑屏（TRTC 弹窗照常）。一行修复 + 新增模板编译回归工具（1.8.5） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-blackscreen-hotfix](archive/2026-11/2026-11-05-blackscreen-hotfix/TASK.md) |
 | SM-007 | 会议界面 5 项交互优化：宫格规则(≤4人4宫格)/单击角标双击聚焦/关视频BUG(健康检查误自愈)/空格加号占位邀请/主持人成员管理(member_control 信令)（1.0.7 / 1.8.4） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-meeting-ui-overhaul](archive/2026-11/2026-11-05-meeting-ui-overhaul/TASK.md) |
