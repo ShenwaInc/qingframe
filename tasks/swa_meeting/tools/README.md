@@ -18,6 +18,22 @@
 （`swa_meet_room.uid` NOT NULL，缺它 insert 直接报错）、编辑时不改归属。
 用法：`node console-log-page-test.js`（jsdom 从 /tmp/wbtest/node_modules 或全局解析）。
 
+## console-setting-page-test.js
+后台「参数设置 → 数据结构自检」行为测试（同样真实模板 + 真实 Vue3 + 真实 MeetCore）。
+用 fetch 桩模拟 `opt=schema_check` 返回缺失项、`opt=schema_repair` 返回修复结果，断言：
+缺项提示条渲染、点【立即修复】走二次确认、发起 POST `opt=schema_repair`、
+修复后自动复检、提示条消失；并回归【保存设置】仍提交 `row[mode]`。
+用法：`node console-setting-page-test.js`。
+
+## console-route-check.php
+控制台路由白名单反射检查：`site::ConsoleRequest` 的 `$consoleActions` 目标类/方法是否
+存在且 public、方法参数是否可满足；布局菜单入口是否登记、manifest permissions 是否覆盖。
+后台报「Method not found」时先跑这个。用法：`php console-route-check.php`。
+
+## console-contract-check.js
+控制台页面契约检查：模板绑定 ↔ JS data/methods、前端 opt 动作 ↔ 后端 action 分支、
+`cfg.<key>` ↔ 模板 `page_json` 键。用法：`node console-contract-check.js`。
+
 ## 教训：Vue 生产版的模板编译错误会被吞掉并降级为空 render——页面表现为
 「完全黑屏但 mounted 钩子照常执行（TRTC 授权弹窗照弹）」，
 必须检查 render 函数长度/内容，不能只看编译是否抛错。

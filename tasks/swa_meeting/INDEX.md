@@ -109,7 +109,9 @@ addons/swa_meeting/
 
 **2026-11-06/07（1.9.0~1.9.1 / SM-010、SM-011）**：后台从 layui 整体改为 Tailwind + Vue3 零构建控制台（9 个页面、5 组菜单、列表全带关键词搜索），新增套餐体系 3 张表与录制/数据概览，并配套 Blade 编译校验、页面契约检查、路由白名单反射检查三个工具。随后修两处改造副作用：① 控制台路由未登记 `site::ConsoleRequest` 白名单 → `Method not found`；② 新增会议丢失旧表单的「创建者」→ `swa_meet_room.uid` NOT NULL insert 报错（并顺带修新增用户未写 uniacid）。
 
-**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复两处改造副作用，当前版本 **1.9.1**，待实机回归。
+**2026-11-07（1.9.2 / SM-012）**：控制台 6 项细节修复。核心是一条被忽略的工程约束——**换代码 ≠ 升级数据库**：老环境 `swa_meet_user` 缺 `viptime` 等后期新增列，`count(*)` 不受影响的统计页正常出数，而显式 select 这些列的列表页直接 Unknown column 变空白、insert 直接报错。处理方式是三层兜底：`SchemaRepairService`（report 只读检测 / repair 按迁移 up() 幂等补全）+ 参数设置页一键修复入口 + `upgrade.php`/`install.php` 自动调用；同时代码侧改为按实际列裁剪，缺列环境也不崩。另外修了两类"看着没保存"的假象：GET 请求被浏览器复用缓存（加 `_t` + no-store）、写入后未回读（加 uniacid 回读校验）。
+
+**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复三处副作用（白名单、uid 必填、结构落后），当前版本 **1.9.2**，待实机回归。
 
 **待办线索（后续任务候选）**：
 - 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
@@ -127,6 +129,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-012 | 控制台细节 6 项 + 数据库结构幂等自检：新增 SchemaRepairService（缺表/缺列检测 + 按迁移 up() 幂等补全），参数设置页自检修复入口 + upgrade.php/install.php 双兜底；用户列表与写入按实际列裁剪（修「概览有 10 人、会员管理空白」与「新增用户 viptime 报错」）；套餐列表防缓存 + 写入回读；【控制台】→【概览】、去【预留】角标、顶栏外链新窗口（1.9.2） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm012-schema-repair-console-polish](archive/2026-11/2026-11-07-sm012-schema-repair-console-polish/TASK.md) |
 | SM-011 | 后台「新增会议」缺创始人（uid 必填）导致 SQL 报错：新增 opt=admins 三级兜底 + 弹窗创始人下拉 + 服务端归属校验；顺带修新增用户未写 uniacid（1.9.1） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm011-console-new-meeting-uid](archive/2026-11/2026-11-07-sm011-console-new-meeting-uid/TASK.md) |
 | SM-010 | 后台控制台改造：Tailwind + Vue3 全新控制台 UI（5 组菜单 9 个页面，列表全带关键词搜索，顶栏内容复刻换新样式）；新增会议套餐体系（3 张表 + CRUD + 用户持包发放）、录制管理（数据表预留 + 列表）、全局数据概览（会议/用户/订单/额度/套餐预警 + echarts 趋势）；新增 Blade 编译校验与页面契约检查工具（1.9.0） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm010-console-vue3-tailwind](archive/2026-11/2026-11-07-sm010-console-vue3-tailwind/TASK.md) |
 | SM-009 | 四项细节修复：语音无声回归(离屏容器播放)/成员管理弹层对齐邀请弹层/角标样式交付(删孤立CSS partial)/关视频 mute-video 全房间同步（1.0.8 / 1.8.6） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-sm009-detail-fixes](archive/2026-11/2026-11-05-sm009-detail-fixes/TASK.md) |
