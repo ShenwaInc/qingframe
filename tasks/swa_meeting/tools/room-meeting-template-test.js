@@ -8,7 +8,14 @@
  */
 const fs = require('fs');
 const path = require('path');
-const { JSDOM } = require('/tmp/node_modules/jsdom');
+// jsdom 按候选路径解析：测试环境不固定，找不到就提示装依赖
+const { JSDOM } = (function () {
+    const candidates = ['/tmp/node_modules/jsdom', '/tmp/wbtest/node_modules/jsdom', 'jsdom'];
+    for (const c of candidates) {
+        try { return require(c); } catch (e) { /* 试下一个 */ }
+    }
+    throw new Error('未找到 jsdom，请先执行：mkdir -p /tmp/wbtest && cd /tmp/wbtest && npm i jsdom');
+})();
 
 const ADDON = '/Users/shenwa/dev/qingframe/addons/swa_meeting';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true, url: 'http://localhost/' });

@@ -107,7 +107,9 @@ addons/swa_meeting/
 
 **2026-11-05（1.8.1 / SM-004）**：修复「只显头像不显视频」「宫格布局不更新」两大硬伤。总根因是 `layoutTimer` 误写在 `methods`，被 Vue 2 `initMethods` 替换为 truthy noop，`updateLayout()` 防抖守卫永久短路、布局与渲染管道从未执行；同时重写播放管线（playTargets 记录流所在容器、stop→等待→play、失败重试、序号防错位），并清掉 pip 死代码与 `remote_vid_*` id 冲突。
 
-**当前状态**：多人会议核心链路（建房/加入/音视频/离开/结束）经两轮实机回归修复后基本收敛，版本 1.8.0 已发布；1.8.1 修复版代码已就绪，待实机回归。
+**2026-11-06/07（1.9.0~1.9.1 / SM-010、SM-011）**：后台从 layui 整体改为 Tailwind + Vue3 零构建控制台（9 个页面、5 组菜单、列表全带关键词搜索），新增套餐体系 3 张表与录制/数据概览，并配套 Blade 编译校验、页面契约检查、路由白名单反射检查三个工具。随后修两处改造副作用：① 控制台路由未登记 `site::ConsoleRequest` 白名单 → `Method not found`；② 新增会议丢失旧表单的「创建者」→ `swa_meet_room.uid` NOT NULL insert 报错（并顺带修新增用户未写 uniacid）。
+
+**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复两处改造副作用，当前版本 **1.9.1**，待实机回归。
 
 **待办线索（后续任务候选）**：
 - 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
@@ -125,6 +127,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-011 | 后台「新增会议」缺创始人（uid 必填）导致 SQL 报错：新增 opt=admins 三级兜底 + 弹窗创始人下拉 + 服务端归属校验；顺带修新增用户未写 uniacid（1.9.1） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm011-console-new-meeting-uid](archive/2026-11/2026-11-07-sm011-console-new-meeting-uid/TASK.md) |
 | SM-010 | 后台控制台改造：Tailwind + Vue3 全新控制台 UI（5 组菜单 9 个页面，列表全带关键词搜索，顶栏内容复刻换新样式）；新增会议套餐体系（3 张表 + CRUD + 用户持包发放）、录制管理（数据表预留 + 列表）、全局数据概览（会议/用户/订单/额度/套餐预警 + echarts 趋势）；新增 Blade 编译校验与页面契约检查工具（1.9.0） | 已完成（待实机回归） | 2026-11-07 | 2026-11-07 | [archive/2026-11/2026-11-07-sm010-console-vue3-tailwind](archive/2026-11/2026-11-07-sm010-console-vue3-tailwind/TASK.md) |
 | SM-009 | 四项细节修复：语音无声回归(离屏容器播放)/成员管理弹层对齐邀请弹层/角标样式交付(删孤立CSS partial)/关视频 mute-video 全房间同步（1.0.8 / 1.8.6） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-sm009-detail-fixes](archive/2026-11/2026-11-05-sm009-detail-fixes/TASK.md) |
 | SM-008 | 黑屏热修：SM-007 的 :class 未引号连字符键 empty-cell 触发 Vue 生产版静默吞错 → 空 render 整页黑屏（TRTC 弹窗照常）。一行修复 + 新增模板编译回归工具（1.8.5） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-blackscreen-hotfix](archive/2026-11/2026-11-05-blackscreen-hotfix/TASK.md) |
