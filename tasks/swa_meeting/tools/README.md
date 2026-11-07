@@ -18,6 +18,12 @@
 （`swa_meet_room.uid` NOT NULL，缺它 insert 直接报错）、编辑时不改归属。
 用法：`node console-log-page-test.js`（jsdom 从 /tmp/wbtest/node_modules 或全局解析）。
 
+## console-package-record-page-test.js
+套餐「开通记录」页行为测试（真实模板 + 真实 Vue3 + 真实 MeetCore，fetch 桩返回四种状态各一条）。
+覆盖：首屏加载与默认口径、统计卡数值渲染、表格状态四态文案、点卡切换口径、
+近期到期天数切换、调整弹窗回填（日期/额度）、opt=update 参数、作废/删除请求参数。
+用法：`node console-package-record-page-test.js`。
+
 ## console-setting-page-test.js
 后台「参数设置 → 数据结构自检」行为测试（同样真实模板 + 真实 Vue3 + 真实 MeetCore）。
 用 fetch 桩模拟 `opt=schema_check` 返回缺失项、`opt=schema_repair` 返回修复结果，断言：
