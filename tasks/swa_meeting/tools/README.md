@@ -24,6 +24,13 @@
 近期到期天数切换、调整弹窗回填（日期/额度）、opt=update 参数、作废/删除请求参数。
 用法：`node console-package-record-page-test.js`。
 
+## console-boost-pages-test.js
+加量包三页行为测试（加量包列表 / 购买记录 / 使用记录，真实模板 + 真实 Vue3 + 真实 MeetCore）。
+fetch 桩覆盖：首屏加载与统计卡渲染、口径切换与关键词搜索、上架下架与删除请求参数、
+发放弹窗三段联动（搜用户 → 选加量包 → 选充入套餐）与 `opt=grant` payload、
+作废/恢复、使用记录 uid 深链过滤。
+用法：`node console-boost-pages-test.js`。
+
 ## console-setting-page-test.js
 后台「参数设置 → 数据结构自检」行为测试（同样真实模板 + 真实 Vue3 + 真实 MeetCore）。
 用 fetch 桩模拟 `opt=schema_check` 返回缺失项、`opt=schema_repair` 返回修复结果，断言：
