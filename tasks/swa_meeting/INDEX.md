@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名称 | 网络视频会议系统 |
 | 标识（identity） | `swa_meeting` |
-| 当前版本 | 1.12.2（version_code 2026110903）—— SM-017 会员头像改存储服务图片选择器（存相对路径 + tomedia 渲染） |
+| 当前版本 | 1.12.3（version_code 2026110904）—— SM-018 修复 PDO::FETCH_ASSOC 引发的控制台连环 Fatal（套餐列表空白等 20 处） |
 | 类型 | business 内置应用（module_type=1） |
 | 开发商 | 神蛙科技（gxit.org） |
 | 代码位置 | `/Users/shenwa/dev/qingframe/addons/swa_meeting/`（独立 git 仓库） |
@@ -121,7 +121,9 @@ addons/swa_meeting/
 
 **2026-11-09（1.12.2 / SM-017）**：会员头像弃用「手填完整 URL」，改存储服务图片选择器。值得记住的是**这不是一处 bug，而是同一列存在两种数据形态**：客户端上传一直存相对路径（`serv('storage')->putFile()` 的 `path`），后台表单却让运营手填完整 URL，而列表两端都直接 `src=avatar` —— 于是「有的能看有的裂」。修法是把约定收回到框架标准：**库里只存 attachment 相对路径，输出统一 `tomedia()`**，表单用选择器（附件库 `core_attachment` 选图 / 上传 / 手填兜底），后端再做一次 `attachmentPath()` 归一化，让老数据与手滑提交的完整 URL 都能自动收敛。另外：控制台是 Tailwind+Vue3、不加载 layui，框架的 `tpl_form_image` 套不进来，选择器只能自建（`MeetCore.imagePicker`，纯 DOM，不接管 Vue 节点）。
 
-**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.12.2**，待实机回归。
+**2026-11-09（1.12.3 / SM-018）**：套餐列表空白的根因是**框架 DB 是 PDO::FETCH_ASSOC（微擎惯例）—— Query Builder 的 get()/first() 元素是关联数组而非 stdClass**。三种教科书写法全部踩雷：`array_map(fn, $collection)` 直接 TypeError；`$row->field` 对数组访问 Fatal；`success($collection)` 的 `is_array()` 为 false，数据落进 msg 字段前端 data 拿空。三者都只在「列表有数据」时触发，所以之前概览/新增正常、列表空白，且地雷遍布套餐/加量包/开通记录/发放弹窗/会员编辑各页。修法：基类加 `rowsToArrays()` 归一（数组与 stdClass 双环境安全），加工段统一 `$row['field']`。**Eloquent（MeetUser::find）不受影响**——模型自己 hydrate 属性。教训：jsdom 前端测试测不出这类「后端有数据才崩」的问题，新增 `console-json-smoke-test.php`（本地建表造数据直调控制器，20 项）以后改后端必跑。
+
+**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.12.3**，待实机回归。
 
 **待办线索（后续任务候选）**：
 - 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
@@ -139,6 +141,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-018 | 修复 PDO::FETCH_ASSOC 连环 Fatal：Query Builder get()/first() 元素是数组（微擎惯例），`array_map(fn, $list)` TypeError / `$row->field` Fatal / `success($collection)` 数据落 msg —— 套餐列表空白（概览正常/新增成功的假象），同样的雷遍布加量包、开通记录、购买/使用记录、发放弹窗三数据源、会员编辑手机号同步、会员列表 avatar_url 派生等 20 处；基类新增 `rowsToArrays()` 统一归一；新增 `console-json-smoke-test.php` 后端接口冒烟（20 项）（1.12.3） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm018-package-list-fetchassoc](archive/2026-11/2026-11-09-sm018-package-list-fetchassoc/TASK.md) |
 | SM-017 | 会员头像改存储服务图片选择器：表单不再手填 URL，改「我的图片（core_attachment）+ 上传 + 手填兜底」弹窗，只提交 attachment 相对路径；列表/详情补 `avatar_url`（tomedia）渲染 + 占位图；后端 `attachmentPath()` 归一化（本站 URL/CDN/storage 前缀 → 相对路径，外链原样）+ 协议白名单校验；新增 `opt=attachment_list` / `attachment_upload`（扩展名 + getimagesize + 5MB 三重校验）；console-core 升 1.0.2（新增 upload/imagePicker）（1.12.2） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm017-avatar-storage-picker](archive/2026-11/2026-11-09-sm017-avatar-storage-picker/TASK.md) |
 | SM-016 | 会员管理 6 处缺陷：①编辑会员手机号前端不提交+后端白名单无 mobile（改走 ucenter UpdateInfo 再同步本表）②编辑页 page_json 泄漏 token（改详情白名单）③删除会员不级联（统一 purgeUsers 单事务清会议/录制/持包/加量包/额度流水，订单保留）④发放套餐不校验在架 ⑤昵称/姓名/头像长度无校验 ⑥tinyint 返回字符串时状态判断失效（统一 Number()）（1.12.1） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm016-member-management-fixes](archive/2026-11/2026-11-09-sm016-member-management-fixes/TASK.md) |
 | SM-015 | 概览页「近 7 天建会趋势」空白：根因是 Tailwind CDN 异步注入样式早于 echarts.init，容器 0×0；改为内联高度 + 尺寸轮询等待 + 库缺失/空态三分支；新增客户端常用入口卡片（链接/复制/二维码，jquery.qrcode canvas 优先 table 降级）（1.12.0） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm015-dashboard-trend-and-entries](archive/2026-11/2026-11-09-sm015-dashboard-trend-and-entries/TASK.md) |
