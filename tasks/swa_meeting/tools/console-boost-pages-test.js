@@ -81,12 +81,12 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
     /* ═════ A. 加量包列表 ═════ */
     {
         const BOOSTS = [
-            { id: 1, title: '60 分钟加量包', minutes: 60, original_price: 30, price: 20, member_price: 15, status: 1, displayorder: 0, remark: '', usage_times: 2, usage_minutes: 120 },
-            { id: 2, title: '200 分钟加量包', minutes: 200, original_price: 80, price: 60, member_price: 0, status: 0, displayorder: 1, remark: '大额优惠', usage_times: 0, usage_minutes: 0 }
+            { id: 1, title: '60 分钟加量包', minutes: 60, original_price: 30, price: 20, member_price: 15, status: '1', displayorder: 0, remark: '', usage_times: 2, usage_minutes: 120 },
+            { id: 2, title: '200 分钟加量包', minutes: 200, original_price: 80, price: 60, member_price: 0, status: '0', displayorder: 1, remark: '大额优惠', usage_times: 0, usage_minutes: 0 }
         ];
         const page = makePage(
             'views/site/console/boost.blade.php',
-            'public/assets/js/console/vue3/boost-1.0.1.js',
+            'public/assets/js/console/vue3/boost-1.0.2.js',
             { apiUrl: '/console/m/swa_meeting/boost' },
             (opt) => opt === 'json' ? { code: 0, data: { list: BOOSTS, total: 2, page: 1, size: 20 } } : { code: 0, data: { id: 99, editUrl: '/console/m/swa_meeting/boost?opt=edit&id=99' } }
         );
@@ -103,6 +103,15 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
         const toggles = dom.window.document.querySelectorAll('tbody button[role=switch]');
         check('[A6] 每行有上下架开关', toggles.length === 2);
+        // SM-020：tinyint 返回字符串 "1"，开关必须仍显示开启态（此前恒为下架）
+        const sw1 = toggles[0];
+        check('[A6.1] 字符串 status="1" 渲染为开启态（绿色 + aria-checked）',
+            !!sw1 && /bg-emerald-500/.test(sw1.className) && sw1.getAttribute('aria-checked') === 'true',
+            sw1 ? 'class=' + sw1.className + ' aria=' + sw1.getAttribute('aria-checked') : '未找到');
+        const sw2 = toggles[1];
+        check('[A6.2] 字符串 status="0" 渲染为下架态',
+            !!sw2 && /bg-gray-300/.test(sw2.className) && sw2.getAttribute('aria-checked') === 'false',
+            sw2 ? 'class=' + sw2.className : '未找到');
         toggles[1].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
         await tick(120);
         const tog = requests.filter((r) => r.opt === 'toggle')[0];

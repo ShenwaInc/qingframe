@@ -74,10 +74,10 @@ function ymd(ts) {
 
 // 四种状态各一条，覆盖表格里的状态文案分支
 const ROWS = [
-    { id: 11, uid: 3, package_id: 1, package_title: '200 分钟标准包', minutes_total: 200, minutes_left: 120, expiretime: NOW + 3 * DAY, source: 'gift', status: 1, state: 'active', days_left: 3, createtime_text: '2026-11-01 10:00', expiretime_text: '2026-11-10 10:00', user_name: '张三', user_mobile: '13800000000', remark: '' },
-    { id: 12, uid: 4, package_id: 2, package_title: '500 分钟专业包', minutes_total: 500, minutes_left: 0, expiretime: NOW + 30 * DAY, source: 'buy', status: 1, state: 'exhausted', days_left: 30, createtime_text: '2026-10-20 09:00', expiretime_text: '2026-12-01 09:00', user_name: '李四', user_mobile: '', remark: '活动赠送' },
-    { id: 13, uid: 5, package_id: 1, package_title: '200 分钟标准包', minutes_total: 200, minutes_left: 40, expiretime: NOW - 2 * DAY, source: 'gift', status: 1, state: 'expired', days_left: -2, createtime_text: '2026-09-01 12:00', expiretime_text: '2026-11-05 12:00', user_name: '王五', user_mobile: '', remark: '' },
-    { id: 14, uid: 6, package_id: 3, package_title: '100 分钟体验包', minutes_total: 100, minutes_left: 100, expiretime: 0, source: 'gift', status: 0, state: 'revoked', days_left: null, createtime_text: '2026-09-10 15:00', expiretime_text: '永久', user_name: '赵六', user_mobile: '', remark: '' }
+    { id: 11, uid: 3, package_id: 1, package_title: '200 分钟标准包', minutes_total: 200, minutes_left: 120, expiretime: NOW + 3 * DAY, source: 'gift', status: '1', state: 'active', days_left: 3, createtime_text: '2026-11-01 10:00', expiretime_text: '2026-11-10 10:00', user_name: '张三', user_mobile: '13800000000', remark: '' },
+    { id: 12, uid: 4, package_id: 2, package_title: '500 分钟专业包', minutes_total: 500, minutes_left: 0, expiretime: NOW + 30 * DAY, source: 'buy', status: '1', state: 'exhausted', days_left: 30, createtime_text: '2026-10-20 09:00', expiretime_text: '2026-12-01 09:00', user_name: '李四', user_mobile: '', remark: '活动赠送' },
+    { id: 13, uid: 5, package_id: 1, package_title: '200 分钟标准包', minutes_total: 200, minutes_left: 40, expiretime: NOW - 2 * DAY, source: 'gift', status: '1', state: 'expired', days_left: -2, createtime_text: '2026-09-01 12:00', expiretime_text: '2026-11-05 12:00', user_name: '王五', user_mobile: '', remark: '' },
+    { id: 14, uid: 6, package_id: 3, package_title: '100 分钟体验包', minutes_total: 100, minutes_left: 100, expiretime: 0, source: 'gift', status: '0', state: 'revoked', days_left: null, createtime_text: '2026-09-10 15:00', expiretime_text: '永久', user_name: '赵六', user_mobile: '', remark: '' }
 ];
 const STATS = { total: 4, active: 2, soon: 1, expired: 1, exhausted: 1 };
 

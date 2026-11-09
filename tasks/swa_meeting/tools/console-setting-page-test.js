@@ -142,6 +142,15 @@ const click = (el) => el.dispatchEvent(new dom.window.MouseEvent('click', { bubb
     check('[3.4] 修复后自动重新检测', requests.filter((r) => r.opt === 'schema_check').length >= 2);
     check('[3.5] 修复成功后提示条消失', !byText('div', '检测到数据库结构缺少'));
 
+    /* [3.6] 卡片区两列布局（SM-020） */
+    const grid = qa('form > div.grid')[0];
+    check('[3.6] 三张卡片放在两列网格里', !!grid &&
+        /grid-cols-1/.test(grid.className) && /lg:grid-cols-2/.test(grid.className),
+        grid ? grid.className : '未找到网格');
+    const cards = grid ? Array.from(grid.children).filter((el) => /bg-white/.test(el.className)) : [];
+    check('[3.7] 网格内 3 张卡（基础设置 / TRTC / CDN）', cards.length === 3 && cards.every((c) => /p-6/.test(c.className)), 'count=' + cards.length);
+    check('[3.8] 卡片区已去掉单卡 mb-4（改由 gap 控制间距）', cards.every((c) => !/\bmb-4\b/.test(c.className)));
+
     /* [4] 保存设置仍走原逻辑（不影响既有表单） */
     const saveBtn = byText('button', '保存设置');
     check('[4.0] 找到【保存设置】按钮', !!saveBtn);
