@@ -112,7 +112,7 @@ global.fetch = dom.window.fetch = function (url, init) {
 };
 
 // MeetCore 真实实现（与页面同源），依赖上面的 document/fetch
-dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.1.js'));
+dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.2.js'));
 global.MeetCore = dom.window.MeetCore;
 check('[0] MeetCore 加载成功', !!global.MeetCore && typeof MeetCore.api === 'function');
 

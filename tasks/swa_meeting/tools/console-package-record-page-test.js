@@ -100,7 +100,7 @@ global.fetch = dom.window.fetch = function (url, init) {
     return Promise.resolve({ status: 200, text: () => Promise.resolve(JSON.stringify(payload)) });
 };
 
-dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.1.js'));
+dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.2.js'));
 global.MeetCore = dom.window.MeetCore;
 check('[0.2] MeetCore 加载成功', !!global.MeetCore);
 

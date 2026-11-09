@@ -106,7 +106,7 @@ function makeDom(opts) {
         value: { writeText: (t) => { copied = t; return Promise.resolve(); } }, configurable: true
     });
 
-    w.eval(read('public/assets/js/console/vue3/console-core-1.0.1.js'));
+    w.eval(read('public/assets/js/console/vue3/console-core-1.0.2.js'));
 
     const tick = (ms) => new Promise((r) => setTimeout(r, ms));
     const qa = (sel) => Array.from(w.document.querySelectorAll(sel));

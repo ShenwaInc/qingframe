@@ -52,7 +52,7 @@ function makePage(viewFile, jsFile, pageConfig, handleFetch, url) {
         { pretendToBeVisual: true, runScripts: 'outside-only', url: url || 'http://localhost/' }
     );
     dom.window.eval(fs.readFileSync(path.join(ROOT, 'public/static/vue/vue.global.js'), 'utf8'));
-    dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.1.js'));
+    dom.window.eval(read('public/assets/js/console/vue3/console-core-1.0.2.js'));
 
     const requests = [];
     dom.window.fetch = function (u, init) {

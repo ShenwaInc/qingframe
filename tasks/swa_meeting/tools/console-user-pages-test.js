@@ -58,7 +58,9 @@ const LIST_CFG = { apiUrl: '/console/m/swa_meeting/user' };
 const USERS = [
     {
         id: 11, nickname: '王小明', realname: '王小明', username: '13800000001',
-        mobile: '13800000001', avatar: '', level: 1, viptime: 1795000000,
+        mobile: '13800000001', avatar: '2026/11/a.jpg',
+        avatar_url: 'http://localhost/storage/2026/11/a.jpg',
+        level: 1, viptime: 1795000000,
         credit: '120.00', gift_credit: '0.00', createtime: 1762000000, status: '1'
     },
     {
@@ -70,7 +72,9 @@ const USERS = [
 
 const DETAIL = {
     id: 11, nickname: '王小明', realname: '王小明', username: '13800000001',
-    mobile: '13800000001', avatar: '', level: 1, viptime: 1795000000,
+    mobile: '13800000001', avatar: '2026/11/a.jpg',
+    avatar_url: 'http://localhost/storage/2026/11/a.jpg',
+    level: 1, viptime: 1795000000,
     credit: '120.00', gift_credit: '0.00', status: '0',
     createtime: 1762000000, updatetime: 1762000000
 };
@@ -116,7 +120,7 @@ function makeDom(opts) {
         });
     };
 
-    w.eval(read('public/assets/js/console/vue3/console-core-1.0.1.js'));
+    w.eval(read('public/assets/js/console/vue3/console-core-1.0.2.js'));
 
     const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
     const q = (sel) => w.document.querySelector(sel);
@@ -156,7 +160,7 @@ function makeDom(opts) {
             return {};
         }
     });
-    A.w.eval(read('public/assets/js/console/vue3/user-1.0.1.js'));
+    A.w.eval(read('public/assets/js/console/vue3/user-1.0.2.js'));
     await A.tick(140);
 
     check('[A1] 挂载后请求 opt=json', A.requests.some((r) => r.opt === 'json'));
@@ -275,6 +279,15 @@ function makeDom(opts) {
     check('[A21] 开启态套用绿色背景类', !!sw1 && /bg-emerald-500/.test(sw1.className),
         sw1 ? sw1.className : '');
 
+    // 头像渲染（SM-017）：库里存的是 attachment 相对路径，列表必须用后端 tomedia 后的 avatar_url
+    const avatarImgs = A.qa('tbody img');
+    check('[A22] 列表头像 src 用 avatar_url（不是库里的相对路径）',
+        avatarImgs.length === 2 && avatarImgs[0].getAttribute('src') === 'http://localhost/storage/2026/11/a.jpg',
+        avatarImgs.length ? 'src=' + avatarImgs[0].getAttribute('src') : '未找到头像');
+    check('[A23] 无头像用户用内置占位图（不把空值/相对路径塞进 src）',
+        avatarImgs.length === 2 && /^data:image\/svg\+xml/.test(avatarImgs[1].getAttribute('src') || ''),
+        avatarImgs.length ? 'src=' + avatarImgs[1].getAttribute('src') : '未找到头像');
+
     /* ══════════════ B. 编辑页 ══════════════ */
     console.log('\n[B] 用户编辑页（含持包）');
     const B = makeDom({
@@ -288,7 +301,7 @@ function makeDom(opts) {
             return {};
         }
     });
-    B.w.eval(read('public/assets/js/console/vue3/user-edit-1.0.1.js'));
+    B.w.eval(read('public/assets/js/console/vue3/user-edit-1.0.2.js'));
     await B.tick(160);
 
     const nickInput = B.q('input[maxlength="32"]');
@@ -307,6 +320,29 @@ function makeDom(opts) {
         '未找到持包行');
     check('[B6] 发放下拉渲染在架套餐',
         B.qa('select option').some((o) => /标准版/.test(o.textContent) && /1000分钟/.test(o.textContent)));
+
+    // ── 头像（SM-017）：选图走存储服务选择器，表单只提交相对路径 ──
+    const avatarImgB = B.q('img[alt="头像"]');
+    check('[B17] 头像预览用后端下发的 avatar_url',
+        !!avatarImgB && avatarImgB.getAttribute('src') === 'http://localhost/storage/2026/11/a.jpg',
+        avatarImgB ? 'src=' + avatarImgB.getAttribute('src') : '未找到头像');
+    check('[B18] 头像区不再有手填 URL 输入框',
+        !B.qa('input').some((i) => /https:\/\//.test(i.getAttribute('placeholder') || '')));
+
+    let pickerOpts = null;
+    B.w.MeetCore.imagePicker = function (o) {
+        pickerOpts = o;
+        return Promise.resolve({ path: '2026/11/b.jpg', url: 'http://localhost/storage/2026/11/b.jpg' });
+    };
+    B.click(B.byText('button', '选择图片'));
+    await B.tick(80);
+    check('[B19] 点「选择图片」调起选择器并带当前值与接口地址',
+        !!pickerOpts && pickerOpts.value === '2026/11/a.jpg' && pickerOpts.apiUrl === '/console/m/swa_meeting/user',
+        pickerOpts ? JSON.stringify({ value: pickerOpts.value, apiUrl: pickerOpts.apiUrl }) : '未调起');
+    const avatarAfterPick = B.q('img[alt="头像"]');
+    check('[B20] 选中后预览切换为新图地址',
+        !!avatarAfterPick && avatarAfterPick.getAttribute('src') === 'http://localhost/storage/2026/11/b.jpg',
+        avatarAfterPick ? 'src=' + avatarAfterPick.getAttribute('src') : '未找到头像');
 
     // 手机号格式错误 → 前端拦截
     const beforeSave = B.requests.filter((r) => r.opt === 'update').length;
@@ -337,6 +373,9 @@ function makeDom(opts) {
         Number(lastPost.params.get('row[viptime]')) === Math.floor(Date.parse(newVip) / 1000),
         lastPost ? 'row[viptime]=' + lastPost.params.get('row[viptime]') : '无请求');
     check('[B11] 编辑保存带 id=11', !!lastPost && lastPost.params.get('id') === '11');
+    check('[B21] 保存提交 row[avatar] 是新选的相对路径（不是完整 URL）',
+        !!lastPost && lastPost.params.get('row[avatar]') === '2026/11/b.jpg',
+        lastPost ? 'row[avatar]=' + lastPost.params.get('row[avatar]') : '无请求');
 
     // 详情 status 是字符串 "0"（禁用）→ 下拉必须选中「禁用」
     const statusSelEdit = B.qa('select').filter((s2) => {
@@ -375,13 +414,18 @@ function makeDom(opts) {
         cfg: { apiUrl: '/console/m/swa_meeting/user' },
         fetchData: (opt) => (opt === 'update' ? 77 : {})
     });
-    C.w.eval(read('public/assets/js/console/vue3/user-edit-1.0.1.js'));
+    C.w.eval(read('public/assets/js/console/vue3/user-edit-1.0.2.js'));
     await C.tick(140);
 
     check('[C1] 新增页不渲染持包区块', C.w.document.body.textContent.indexOf('会议套餐') < 0);
     check('[C2] 新增页不请求 opt=packages', !C.requests.some((r) => r.opt === 'packages'));
     check('[C3] 新增页无 VIP 之外的额度输入（额度/赠送额度仅编辑可见）',
         C.qa('input[type=number]').length === 0);
+
+    const cAvatar = C.q('img[alt="头像"]');
+    check('[C9] 新增页头像默认占位图（不请求外部图片）',
+        !!cAvatar && /^data:image\/svg\+xml/.test(cAvatar.getAttribute('src') || ''),
+        cAvatar ? 'src=' + String(cAvatar.getAttribute('src')).slice(0, 40) : '未找到头像');
 
     // 只填昵称 → 拦截
     C.setInput(C.q('input[maxlength="32"]'), '新用户');
@@ -405,6 +449,9 @@ function makeDom(opts) {
     check('[C7] 新增不带 id', !!newPost && (newPost.params.get('id') === '' || newPost.params.get('id') === null));
     check('[C8] 新增提交 row[status]=1（默认启用）', !!newPost && newPost.params.get('row[status]') === '1',
         newPost ? 'row[status]=' + newPost.params.get('row[status]') : '无请求');
+    check('[C10] 未选头像时 row[avatar] 为空（由后端回落到默认头像）',
+        !!newPost && newPost.params.get('row[avatar]') === '',
+        newPost ? 'row[avatar]=' + newPost.params.get('row[avatar]') : '无请求');
 
     console.log('\n' + '─'.repeat(70));
     console.log('结果: ' + pass + ' 通过 / ' + fail + ' 失败');
