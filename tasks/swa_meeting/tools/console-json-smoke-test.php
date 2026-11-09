@@ -30,7 +30,10 @@ $files = [
     '2026_05_09_000001_add_mobile_to_meet_user.php',
     '2026_05_14_000001_add_meeting_type_to_swa_meet_room.php',
     '2026_06_04_170050_add_mute_all_to_swa_meet_room.php',
-    '2026_07_18_113500_create_swa_meet_credit_log_table.php',
+    '2026_07_18_113500_add_credit_to_swa_meet_user_table.php',
+    '2026_07_18_113501_create_swa_meet_credit_log_table.php',
+    '2026_07_18_113500_add_credit_to_swa_meet_user_table.php',
+    '2026_07_18_113501_create_swa_meet_credit_log_table.php',
     '2026_07_18_113501_add_gift_credit_to_meet_user.php',
     '2026_10_15_000001_add_uniacid_to_swa_meet_credit_pack.php',
     '2026_11_04_000001_add_room_no_to_swa_meet_room.php',
@@ -90,7 +93,9 @@ if (!DB::table('swa_meet_boost')->count()) {
         'displayorder' => 1, 'status' => 1, 'createtime' => $now, 'updatetime' => $now,
     ]);
 }
-$boostId = DB::table('swa_meet_boost')->value('id');
+// 冒烟可重复跑：清掉历轮 copy 出的副本，避免 value('id') 取到无序的副本行
+DB::table('swa_meet_boost')->where('title', 'like', '%（副本）%')->delete();
+$boostId = (int)DB::table('swa_meet_boost')->where('status', 1)->orderBy('id')->value('id');
 // 购买记录 + 使用账本
 if (!DB::table('swa_meet_boost_buy')->count()) {
     DB::table('swa_meet_boost_buy')->insert([
@@ -146,6 +151,11 @@ $cases = [
     ['管理员下拉(data为数组)', $MW, 'log', ['opt' => 'admins'], fn($b) => is_array($b['data'] ?? null) && count($b['data']) >= 1],
     ['boostBuy 用户搜索(data为数组)', $CM, 'boostBuy', ['opt' => 'user_search', 'keyword' => '测试'], fn($b) => is_array($b['data'] ?? null) && count($b['data']) >= 1],
     ['boostBuy 加量包选项(data为数组)', $CM, 'boostBuy', ['opt' => 'boost_options'], fn($b) => is_array($b['data'] ?? null) && count($b['data']) >= 1],
+    ['boost 复制定义', $CM, 'boost', ['opt' => 'copy', 'id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && !empty($b['data']['editUrl'])],
+    ['boostBuy 按加量包筛选', $CM, 'boostBuy', ['opt' => 'json', 'scope' => 'all', 'boost_id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && count($b['data']['list'] ?? []) >= 1],
+    ['boostBuy 调整备注', $CM, 'boostBuy', ['opt' => 'update', 'id' => 1, 'remark' => '冒烟备注'], fn($b) => ($b['code'] ?? 1) === 0],
+    ['boostUse 按加量包筛选', $CM, 'boostUse', ['opt' => 'json', 'boost_id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && count($b['data']['list'] ?? []) >= 1],
+    ['概览含加量包统计段', $CM, 'dashboard', ['opt' => 'json'], fn($b) => isset($b['data']['boost']['use_times']) && isset($b['data']['boost']['use_minutes'])],
 ];
 
 $pass = 0; $fail = 0;

@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名称 | 网络视频会议系统 |
 | 标识（identity） | `swa_meeting` |
-| 当前版本 | 1.12.3（version_code 2026110904）—— SM-018 修复 PDO::FETCH_ASSOC 引发的控制台连环 Fatal（套餐列表空白等 20 处） |
+| 当前版本 | 1.12.4（version_code 2026110905）—— SM-019 加量包管理完善（复制/备注调整/按包筛选/概览统计） |
 | 类型 | business 内置应用（module_type=1） |
 | 开发商 | 神蛙科技（gxit.org） |
 | 代码位置 | `/Users/shenwa/dev/qingframe/addons/swa_meeting/`（独立 git 仓库） |
@@ -123,7 +123,9 @@ addons/swa_meeting/
 
 **2026-11-09（1.12.3 / SM-018）**：套餐列表空白的根因是**框架 DB 是 PDO::FETCH_ASSOC（微擎惯例）—— Query Builder 的 get()/first() 元素是关联数组而非 stdClass**。三种教科书写法全部踩雷：`array_map(fn, $collection)` 直接 TypeError；`$row->field` 对数组访问 Fatal；`success($collection)` 的 `is_array()` 为 false，数据落进 msg 字段前端 data 拿空。三者都只在「列表有数据」时触发，所以之前概览/新增正常、列表空白，且地雷遍布套餐/加量包/开通记录/发放弹窗/会员编辑各页。修法：基类加 `rowsToArrays()` 归一（数组与 stdClass 双环境安全），加工段统一 `$row['field']`。**Eloquent（MeetUser::find）不受影响**——模型自己 hydrate 属性。教训：jsdom 前端测试测不出这类「后端有数据才崩」的问题，新增 `console-json-smoke-test.php`（本地建表造数据直调控制器，20 项）以后改后端必跑。
 
-**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.12.3**，待实机回归。
+**2026-11-09（1.12.4 / SM-019）**：加量包管理补配套四件——定义「复制」（副本默认下架防误发放）、购买记录「调整备注」（金额/分钟是交易快照不可改，只有备注可维护——补齐购买记录的 U）、「按加量包筛选」（购买/使用两页同口径，SSR 注入全部状态的 boostOptions）、概览加量包统计卡组（与套餐统计对称，v-if 兜底防新 JS + 旧后端错位）。冒烟测试 25 项、boost 页测试 47 项。**教训：jsdom 测试的 mock 数据必须跟随后端 json 演进同步补段**（dashboard mock 缺 boost 段直接渲染崩，暴露了部署错位风险）。
+
+**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.12.4**，待实机回归。
 
 **待办线索（后续任务候选）**：
 - 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
@@ -141,6 +143,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
+| SM-019 | 加量包管理完善：定义「复制」（副本默认下架）；购买记录「按加量包筛选」+「调整备注」（补齐 U，快照字段不可改）；使用记录「按加量包筛选」+ chip；概览新增加量包统计卡组（累计到账/笔数/今日/在架）；冒烟测试扩 25 项、boost 页测试扩 47 项（1.12.4） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm019-boost-management-enhance](archive/2026-11/2026-11-09-sm019-boost-management-enhance/TASK.md) |
 | SM-018 | 修复 PDO::FETCH_ASSOC 连环 Fatal：Query Builder get()/first() 元素是数组（微擎惯例），`array_map(fn, $list)` TypeError / `$row->field` Fatal / `success($collection)` 数据落 msg —— 套餐列表空白（概览正常/新增成功的假象），同样的雷遍布加量包、开通记录、购买/使用记录、发放弹窗三数据源、会员编辑手机号同步、会员列表 avatar_url 派生等 20 处；基类新增 `rowsToArrays()` 统一归一；新增 `console-json-smoke-test.php` 后端接口冒烟（20 项）（1.12.3） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm018-package-list-fetchassoc](archive/2026-11/2026-11-09-sm018-package-list-fetchassoc/TASK.md) |
 | SM-017 | 会员头像改存储服务图片选择器：表单不再手填 URL，改「我的图片（core_attachment）+ 上传 + 手填兜底」弹窗，只提交 attachment 相对路径；列表/详情补 `avatar_url`（tomedia）渲染 + 占位图；后端 `attachmentPath()` 归一化（本站 URL/CDN/storage 前缀 → 相对路径，外链原样）+ 协议白名单校验；新增 `opt=attachment_list` / `attachment_upload`（扩展名 + getimagesize + 5MB 三重校验）；console-core 升 1.0.2（新增 upload/imagePicker）（1.12.2） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm017-avatar-storage-picker](archive/2026-11/2026-11-09-sm017-avatar-storage-picker/TASK.md) |
 | SM-016 | 会员管理 6 处缺陷：①编辑会员手机号前端不提交+后端白名单无 mobile（改走 ucenter UpdateInfo 再同步本表）②编辑页 page_json 泄漏 token（改详情白名单）③删除会员不级联（统一 purgeUsers 单事务清会议/录制/持包/加量包/额度流水，订单保留）④发放套餐不校验在架 ⑤昵称/姓名/头像长度无校验 ⑥tinyint 返回字符串时状态判断失效（统一 Number()）（1.12.1） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm016-member-management-fixes](archive/2026-11/2026-11-09-sm016-member-management-fixes/TASK.md) |

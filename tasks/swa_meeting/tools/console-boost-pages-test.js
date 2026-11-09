@@ -86,9 +86,9 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
         ];
         const page = makePage(
             'views/site/console/boost.blade.php',
-            'public/assets/js/console/vue3/boost-1.0.0.js',
+            'public/assets/js/console/vue3/boost-1.0.1.js',
             { apiUrl: '/console/m/swa_meeting/boost' },
-            (opt) => opt === 'json' ? { code: 0, data: { list: BOOSTS, total: 2, page: 1, size: 20 } } : { code: 0, data: null }
+            (opt) => opt === 'json' ? { code: 0, data: { list: BOOSTS, total: 2, page: 1, size: 20 } } : { code: 0, data: { id: 99, editUrl: '/console/m/swa_meeting/boost?opt=edit&id=99' } }
         );
         const { dom, requests } = page;
         await tick(150);
@@ -110,6 +110,19 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 
         const delBtn = dom.window.document.querySelectorAll('tbody button').length;
         check('[A8] 有删除按钮入口', delBtn >= 4, 'buttons=' + delBtn);
+
+        // SM-019：复制定义
+        const copyBtn = Array.from(dom.window.document.querySelectorAll('tbody button')).find((b) => (b.textContent || '').trim() === '复制');
+        check('[A9] 操作列有「复制」', !!copyBtn);
+        if (copyBtn) {
+            copyBtn.click();
+            await tick(60);
+            const okBtn = Array.from(dom.window.document.querySelectorAll('button')).find((b) => /复制/.test(b.textContent || '') && b.closest('.fixed'));
+            if (okBtn) okBtn.click();
+            await tick(80);
+        }
+        const copyReq = requests.find((r) => r.opt === 'copy');
+        check('[A10] 点复制提交 opt=copy（带 id）', !!copyReq && copyReq.params.get('id') === '1', copyReq ? String(copyReq.params) : '未请求');
     }
 
     /* ═════ B. 购买记录（含发放全流程）═════ */
@@ -122,13 +135,14 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
         const STATS = { total: 3, done: 1, pending: 1, revoked: 1, minutes: 60, paid: 0 };
         const page = makePage(
             'views/site/console/boost_buy.blade.php',
-            'public/assets/js/console/vue3/boost-buy-1.0.0.js',
-            { apiUrl: '/console/m/swa_meeting/boost_buy', useUrl: '/console/m/swa_meeting/boost_use' },
+            'public/assets/js/console/vue3/boost-buy-1.0.1.js',
+            { apiUrl: '/console/m/swa_meeting/boost_buy', useUrl: '/console/m/swa_meeting/boost_use', boostOptions: [{ id: 1, title: '60 分钟加量包' }, { id: 2, title: '200 分钟加量包' }] },
             (opt) => {
                 if (opt === 'json') return { code: 0, data: { list: BUYS, total: 3, page: 1, size: 20, scope: 'all', stats: STATS } };
                 if (opt === 'boost_options') return { code: 0, data: [{ id: 1, title: '60 分钟加量包', minutes: 60, price: 20 }] };
                 if (opt === 'user_search') return { code: 0, data: [{ id: 3, nickname: '张三', realname: '', username: 'zhang' }] };
                 if (opt === 'user_packages') return { code: 0, data: [{ id: 11, package_id: 1, package_title: '200 分钟标准包', minutes_left: 120, expiretime: 0, expiretime_text: '永久' }] };
+                if (opt === 'update') return { code: 0, data: null };
                 return { code: 0, data: null };
             }
         );
@@ -204,6 +218,32 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
         delBtn.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
         await tick(150);
         check('[B20] 提交 opt=delete', requests.some((r) => r.opt === 'delete'));
+
+        // SM-019：按加量包筛选
+        const bBoostSel = Array.from(dom.window.document.querySelectorAll('select')).find((sel) => Array.from(sel.options).some((o) => o.value === '1' && /60 分钟加量包/.test(o.textContent || '')));
+        check('[B21] 工具栏有「全部加量包」筛选下拉', !!bBoostSel && /全部加量包/.test(bBoostSel.options[0].textContent || ''));
+        if (bBoostSel) {
+            bBoostSel.value = '1';
+            bBoostSel.dispatchEvent(new dom.window.Event('change'));
+            await tick(80);
+        }
+        const filterReq = requests.filter((r) => r.opt === 'json').pop();
+        check('[B22] 选加量包后请求带 boost_id=1', !!filterReq && filterReq.params.get('boost_id') === '1', filterReq ? String(filterReq.params) : '');
+
+        // SM-019：调整备注
+        const remarkBtn = Array.from(dom.window.document.querySelectorAll('tbody button')).find((b) => (b.textContent || '').trim() === '备注');
+        check('[B23] 操作列有「备注」', !!remarkBtn);
+        if (remarkBtn) {
+            remarkBtn.click();
+            await tick(60);
+            const saveBtn = Array.from(dom.window.document.querySelectorAll('.fixed button')).find((b) => /保存/.test(b.textContent || ''));
+            check('[B24] 弹窗打开且含保存按钮', !!saveBtn);
+            if (saveBtn) {
+                saveBtn.click();
+                await tick(80);
+            }
+        }
+        check('[B25] 提交 opt=update', requests.some((r) => r.opt === 'update'));
     }
 
     /* ═════ C. 使用记录（含 uid 深链）═════ */
@@ -213,8 +253,8 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
         ];
         const page = makePage(
             'views/site/console/boost_use.blade.php',
-            'public/assets/js/console/vue3/boost-use-1.0.0.js',
-            { apiUrl: '/console/m/swa_meeting/boost_use' },
+            'public/assets/js/console/vue3/boost-use-1.0.1.js',
+            { apiUrl: '/console/m/swa_meeting/boost_use', boostOptions: [{ id: 1, title: '60 分钟加量包' }, { id: 2, title: '200 分钟加量包' }] },
             (opt) => opt === 'json' ? { code: 0, data: { list: USES, total: 1, page: 1, size: 20, stats: { total: 1, minutes: 60, users: 1 } } } : { code: 0, data: null },
             'http://localhost/console/m/swa_meeting/boost_use?uid=3'
         );
@@ -243,6 +283,17 @@ const tick = (ms = 60) => new Promise((r) => setTimeout(r, ms));
         const actionBtns = Array.from(dom.window.document.querySelectorAll('tbody button'));
         check('[C9] 只读账本：表格内无操作按钮', actionBtns.length === 0, 'buttons=' + actionBtns.length);
         check('[C10] 未发起任何写请求', !requests.some((r) => r.method === 'POST'), requests.map((r) => r.opt).join(','));
+
+        // SM-019：按加量包筛选（只读账本也支持）
+        const cBoostSel = Array.from(dom.window.document.querySelectorAll('select')).find((sel) => /全部加量包/.test((sel.options[0] || {}).textContent || ''));
+        check('[C11] 工具栏有加量包筛选下拉', !!cBoostSel);
+        if (cBoostSel) {
+            cBoostSel.value = '2';
+            cBoostSel.dispatchEvent(new dom.window.Event('change'));
+            await tick(80);
+        }
+        const cReq = requests.filter((r) => r.opt === 'json').pop();
+        check('[C12] 选加量包后请求带 boost_id=2（仍无写操作）', !!cReq && cReq.params.get('boost_id') === '2' && !requests.some((r) => r.method === 'POST'), cReq ? String(cReq.params) : '未请求');
     }
 
     console.log('\n' + '─'.repeat(66));

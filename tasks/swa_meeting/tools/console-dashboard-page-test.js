@@ -69,6 +69,7 @@ function statsPayload(trend) {
             order: { total: 0, paid_count: 0, paid_amount: 0, today_count: 0, today_amount: 0 },
             credit: { count: 0, gain: 0, consume: 0 },
             package: { total: 0, active: 0, holding: 0, warn_expire: [], warn_low: [] },
+            boost: { total: 2, active: 1, use_times: 6, use_minutes: 3000, today_times: 1 },
             now: Math.floor(Date.now() / 1000)
         }
     };
@@ -128,7 +129,7 @@ function makeDom(opts) {
     }
 
     // 挂载页面 JS（console-core 已在 w 上，MeetCore.cfg 读 pageConfig）
-    w.eval(read('public/assets/js/console/vue3/dashboard-1.0.1.js'));
+    w.eval(read('public/assets/js/console/vue3/dashboard-1.0.2.js'));
 
     return { dom, w, calls, tick, qa, byText, click, stubChartSize, copied: () => copied, toast: w.MeetCore.toast };
 }
