@@ -31,6 +31,14 @@ fetch 桩覆盖：首屏加载与统计卡渲染、口径切换与关键词搜�
 作废/恢复、使用记录 uid 深链过滤。
 用法：`node console-boost-pages-test.js`。
 
+## console-user-pages-test.js
+会员管理三场景行为测试（列表页 / 编辑页 / 新增页，真实 Blade 模板 + 真实 `vue.global.js` + 真实 MeetCore）。
+重点覆盖「界面上能点但实际没生效」这类问题：列表的筛选/行内改等级与状态/批量操作的
+`id[]`、`ids[]` 数组形态；编辑页保存 payload 必须含 `row[mobile]`（SM-016 修复点）、
+`row[viptime]` 必须是秒级时间戳；`status` 以字符串返回时开关与下拉仍要判断正确；
+持包发放/移除；新增页缺手机与邮箱被拦截、不带 id。
+用法：`node console-user-pages-test.js`。
+
 ## console-setting-page-test.js
 后台「参数设置 → 数据结构自检」行为测试（同样真实模板 + 真实 Vue3 + 真实 MeetCore）。
 用 fetch 桩模拟 `opt=schema_check` 返回缺失项、`opt=schema_repair` 返回修复结果，断言：
