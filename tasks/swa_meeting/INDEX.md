@@ -11,7 +11,7 @@
 | --- | --- |
 | 应用名称 | 网络视频会议系统 |
 | 标识（identity） | `swa_meeting` |
-| 当前版本 | 1.12.5（version_code 2026110906）—— SM-020 状态开关与数据挂钩（tinyint 字符串）+ 设置页两列 |
+| 当前版本 | 1.13.0（version_code 2026111101）—— SM-021 订阅制重构：取消身份、一对一免费版、时长计费、客户端套餐中心 |
 | 类型 | business 内置应用（module_type=1） |
 | 开发商 | 神蛙科技（gxit.org） |
 | 代码位置 | `/Users/shenwa/dev/qingframe/addons/swa_meeting/`（独立 git 仓库） |
@@ -127,7 +127,9 @@ addons/swa_meeting/
 
 **2026-11-09（1.12.5 / SM-020）**：套餐/加量包的状态开关恒显示下架 —— 又是 **tinyint 经 PDO 返回字符串**，`p.status === 1` 严格比较恒 false（SM-016 在会员列表踩过，这两页没同步）。同类一并修：开通记录「作废」按钮、购买记录「恢复」按钮、会议列表「进行中」徽章与结束按钮、概览最近会议状态。统一 `Number(x.status) === 1`。设置页三卡改 `grid lg:grid-cols-2` 两列。**关键教训：jsdom mock 数据必须用真实返回形态（tinyint = 字符串）** —— 之前测试写数字 `status: 1`，所以这类 bug 一直测不出来；本轮把 boost/package_record 的 mock 全部字符串化，并新建套餐页测试（此前无行为测试）。
 
-**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.12.5**，待实机回归。
+**2026-11-11（1.13.0 / SM-021）**：身份角色体系重构为订阅制。**取消 level（会员/管理员）**，会议 mode 不再参与权限；套餐改为**用户一对一订阅**，无可用套餐时自动创建「免费版」（60 分钟/月、10 人、免费、长期）；**可用时长 = 每月分配 + 加量包剩余 − 本月已用**（自然月重置不结转），为 0 禁止建会并引导升级，入会不受限；参会人数按创建者套餐快照限额校验；后台可配视频消耗倍数。核心是 `QuotaService`（订阅保障/配额/幂等结算/懒结算），建会不再预扣而是**结束时按实际时长结算**（先月度后加量包、不足记透支）。客户端新增 5 页（我的套餐/升级/订单/我的加量包/购买），后台新增订单管理。**payment 服务在本框架不存在，按用户决策做占位**：下单→待支付→后台手动确认履约→退款标记，`fulfillOrder()` 已抽好供未来回调复用。教训：迁移里给已有表加列必须写 `hasColumn` 守卫（本轮 usage_log 建表后加列导致结算静默失败）。
+
+**当前状态**：前台多人会议核心链路经 SM-004~SM-009 收敛（1.0.8 / 1.8.6）；后台控制台完成改造并修复白名单、uid 必填、结构落后三处副作用，补齐套餐开通记录、加量包与两类记录、概览图表与客户端入口，并完成会员管理 6 项缺陷修复，当前版本 **1.13.0**，待实机回归。
 
 **待办线索（后续任务候选）**：
 - 直播/屏幕分享两模式的实机验证与完善（PRODUCTS 宣称三模式，近期冲刺全部聚焦视频会议模式）
@@ -145,7 +147,7 @@ addons/swa_meeting/
 | SM-002 | 视频会议页分析：多参会者宫格逻辑与视频画面渲染机制 | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-video-grid-analysis](archive/2026-11/2026-11-05-video-grid-analysis/TASK.md)（详版 [ANALYSIS.md](archive/2026-11/2026-11-05-video-grid-analysis/ANALYSIS.md)） |
 | SM-003 | 硬伤根因分析：宫格无画面 + 布局不更新（updateLayout 被 methods/noop 毒化永久失效） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-rootcause](archive/2026-11/2026-11-05-grid-bug-rootcause/TASK.md) |
 | SM-004 | 修复两大硬伤：layoutTimer 归位 data + 重写播放管线 + 清 pip 死代码（1.0.4 / 1.8.1） | 已完成（待实机回归） | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-grid-bug-fix](archive/2026-11/2026-11-05-grid-bug-fix/TASK.md) |
-| SM-020 | 状态开关与数据挂钩：tinyint 经 PDO 返回字符串导致 `status === 1` 恒 false（套餐/加量包开关永远下架，JS toggle 翻不动）；同类修开通记录作废按钮、购买记录恢复按钮、会议列表进行中徽章与结束按钮、概览最近会议状态，统一 `Number()`；设置页三卡改两列网格（1.12.5） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm020-status-switch-setting-grid](archive/2026-11/2026-11-09-sm020-status-switch-setting-grid/TASK.md) |
+| SM-021 | 身份角色重构为订阅制：取消会员/管理员 level 与会议 mode 权限；套餐用户一对一（无则自动建「免费版」）；可用时长 = 每月分配 + 加量包剩余 − 本月已用（自然月不结转），为 0 禁建会并引导升级、入会不受限；参会人数按套餐限额快照校验；后台视频时长消耗倍数；客户端 5 页（我的套餐/升级/订单/我的加量包/购买）+ 后台订单管理；payment 服务缺失按决策做下单/手动确认/退款占位，fulfillOrder 可复用（1.13.0） | 已完成（支付待接入） | 2026-11-11 | 2026-11-11 | [archive/2026-11/2026-11-11-sm021-subscription-refactor](archive/2026-11/2026-11-11-sm021-subscription-refactor/TASK.md) |\n| SM-020 | 状态开关与数据挂钩：tinyint 经 PDO 返回字符串导致 `status === 1` 恒 false（套餐/加量包开关永远下架，JS toggle 翻不动）；同类修开通记录作废按钮、购买记录恢复按钮、会议列表进行中徽章与结束按钮、概览最近会议状态，统一 `Number()`；设置页三卡改两列网格（1.12.5） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm020-status-switch-setting-grid](archive/2026-11/2026-11-09-sm020-status-switch-setting-grid/TASK.md) |
 | SM-019 | 加量包管理完善：定义「复制」（副本默认下架）；购买记录「按加量包筛选」+「调整备注」（补齐 U，快照字段不可改）；使用记录「按加量包筛选」+ chip；概览新增加量包统计卡组（累计到账/笔数/今日/在架）；冒烟测试扩 25 项、boost 页测试扩 47 项（1.12.4） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm019-boost-management-enhance](archive/2026-11/2026-11-09-sm019-boost-management-enhance/TASK.md) |
 | SM-018 | 修复 PDO::FETCH_ASSOC 连环 Fatal：Query Builder get()/first() 元素是数组（微擎惯例），`array_map(fn, $list)` TypeError / `$row->field` Fatal / `success($collection)` 数据落 msg —— 套餐列表空白（概览正常/新增成功的假象），同样的雷遍布加量包、开通记录、购买/使用记录、发放弹窗三数据源、会员编辑手机号同步、会员列表 avatar_url 派生等 20 处；基类新增 `rowsToArrays()` 统一归一；新增 `console-json-smoke-test.php` 后端接口冒烟（20 项）（1.12.3） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm018-package-list-fetchassoc](archive/2026-11/2026-11-09-sm018-package-list-fetchassoc/TASK.md) |
 | SM-017 | 会员头像改存储服务图片选择器：表单不再手填 URL，改「我的图片（core_attachment）+ 上传 + 手填兜底」弹窗，只提交 attachment 相对路径；列表/详情补 `avatar_url`（tomedia）渲染 + 占位图；后端 `attachmentPath()` 归一化（本站 URL/CDN/storage 前缀 → 相对路径，外链原样）+ 协议白名单校验；新增 `opt=attachment_list` / `attachment_upload`（扩展名 + getimagesize + 5MB 三重校验）；console-core 升 1.0.2（新增 upload/imagePicker）（1.12.2） | 已完成（待实机回归） | 2026-11-09 | 2026-11-09 | [archive/2026-11/2026-11-09-sm017-avatar-storage-picker](archive/2026-11/2026-11-09-sm017-avatar-storage-picker/TASK.md) |

@@ -9,7 +9,8 @@
  *   4. 昵称/姓名超长没有校验，直接撞列宽报 SQL 错
  *
  * 覆盖：
- *  [A] 列表页：渲染、关键词/状态/等级筛选、行内改等级与状态、全选、批量禁用、
+ *  [A] 列表页：渲染、关键词/状态筛选、状态开关、全选、批量禁用、
+ *      （SM-021 起身份等级取消：无等级筛选/行内等级下拉）
  *      批量删除（确认框 → ids[]）、翻页、编辑链接
  *  [B] 编辑页：字段预填（含 datetime-local 格式）、保存 payload 含 mobile 与
  *      时间戳 viptime、手机号格式前端拦截、持包列表/发放/移除
@@ -195,34 +196,20 @@ function makeDom(opts) {
     check('[A7] 状态筛选传 status=0', !!lastStatus && lastStatus.params.get('status') === '0',
         lastStatus ? 'status=' + lastStatus.params.get('status') : '无请求');
 
-    // 等级筛选：管理员(2)
-    const levelSel = A.qa('select')[1];
-    A.setSelect(levelSel, '2');
-    await A.tick(20);
-    A.click(A.byText('button', '搜索'));
-    await A.tick(120);
-    const lastLevel = A.requests.filter((r) => r.opt === 'json').pop();
-    check('[A8] 等级筛选传 level=2', !!lastLevel && lastLevel.params.get('level') === '2',
-        lastLevel ? 'level=' + lastLevel.params.get('level') : '无请求');
+    // SM-021：身份等级（普通/会员/管理员）已取消 → 工具栏不再有等级筛选
+    check('[A8] 工具栏不再有等级筛选下拉（身份体系已取消）',
+        !A.qa('select').some((sel) => Array.from(sel.options).some((o) => /会员|管理员/.test(o.textContent || ''))));
 
     // 重置
     A.click(A.byText('button', '重置'));
     await A.tick(120);
     const lastReset = A.requests.filter((r) => r.opt === 'json').pop();
     check('[A9] 重置后不再带筛选参数',
-        !!lastReset && !lastReset.params.get('keyword') && !lastReset.params.get('status') && !lastReset.params.get('level'));
+        !!lastReset && !lastReset.params.get('keyword') && !lastReset.params.get('status'));
 
-    // 行内改等级 → change level
+    // SM-021：行内等级下拉已移除，只保留状态开关
     const rowSelects = A.qa('tbody select');
-    check('[A10] 每行有等级下拉', rowSelects.length === 2, 'count=' + rowSelects.length);
-    A.setSelect(rowSelects[0], '2');
-    await A.tick(120);
-    const lvReq = A.requests.filter((r) => r.opt === 'change' && r.params.get('field') === 'level').pop();
-    check('[A11] 改等级发 opt=change&field=level&value=2',
-        !!lvReq && lvReq.params.get('value') === '2', lvReq ? lvReq.params.toString() : '无请求');
-    check('[A12] 改等级的 id 以数组形式提交（id[]）',
-        !!lvReq && lvReq.params.getAll('id[]').length === 1 && lvReq.params.getAll('id[]')[0] === '11',
-        lvReq ? 'id[]=' + lvReq.params.getAll('id[]').join(',') : '无请求');
+    check('[A10] 行内不再有等级下拉', rowSelects.length === 0, 'count=' + rowSelects.length);
 
     // 状态开关 → change status
     const toggles = A.qa('button[role=switch]');

@@ -23,32 +23,7 @@ use Illuminate\Http\Request;
 if (!defined('MICRO_SERVER')) { define('MICRO_SERVER', '/tmp/microservers/'); }
 
 $MIG = dirname(__DIR__, 3) . '/addons/swa_meeting/database/migrations/';
-$files = [
-    '2026_05_08_000001_create_swa_meet_room_table.php',
-    '2026_05_08_000002_create_swa_meet_setting_table.php',
-    '2026_05_08_000005_add_viptime_password_to_meet_user.php',
-    '2026_05_09_000001_add_mobile_to_meet_user.php',
-    '2026_05_14_000001_add_meeting_type_to_swa_meet_room.php',
-    '2026_06_04_170050_add_mute_all_to_swa_meet_room.php',
-    '2026_07_18_113500_add_credit_to_swa_meet_user_table.php',
-    '2026_07_18_113501_create_swa_meet_credit_log_table.php',
-    '2026_07_18_113500_add_credit_to_swa_meet_user_table.php',
-    '2026_07_18_113501_create_swa_meet_credit_log_table.php',
-    '2026_07_18_113501_add_gift_credit_to_meet_user.php',
-    '2026_10_15_000001_add_uniacid_to_swa_meet_credit_pack.php',
-    '2026_11_04_000001_add_room_no_to_swa_meet_room.php',
-    '2026_05_08_000003_create_swa_meet_user_table.php',
-    '2026_05_08_000004_create_swa_meet_order_table.php',
-    '2026_05_08_000005_add_viptime_password_to_meet_user.php',
-    '2026_05_09_000001_add_mobile_to_meet_user.php',
-    '2026_07_18_172500_create_swa_meet_credit_pack_table.php',
-    '2026_11_06_000001_create_swa_meet_record_table.php',
-    '2026_11_06_000002_create_swa_meet_package_table.php',
-    '2026_11_06_000003_create_swa_meet_user_package_table.php',
-    '2026_11_07_000001_create_swa_meet_boost_table.php',
-    '2026_11_07_000002_create_swa_meet_boost_buy_table.php',
-    '2026_11_07_000003_create_swa_meet_boost_use_table.php',
-];
+$files = array_map('basename', glob($MIG . '*.php'));
 foreach ($files as $f) {
     $path = $MIG . $f;
     if (!is_file($path)) { echo "SKIP $f\n"; continue; }
@@ -104,13 +79,28 @@ if (!DB::table('swa_meet_boost_buy')->count()) {
         'createtime' => $now, 'updatetime' => $now,
     ]);
 }
+$buyId = (int)DB::table('swa_meet_boost_buy')->orderBy('id')->value('id');
 if (!DB::table('swa_meet_boost_use')->count()) {
     DB::table('swa_meet_boost_use')->insert([
-        'uniacid' => 1, 'uid' => 1, 'buy_id' => 1, 'boost_id' => $boostId, 'boost_title' => '冒烟加量包',
+        'uniacid' => 1, 'uid' => 1, 'buy_id' => $buyId, 'boost_id' => $boostId, 'boost_title' => '冒烟加量包',
         'package_id' => $upId, 'package_title' => '冒烟套餐', 'minutes' => 500,
         'minutes_before' => 600, 'minutes_after' => 1100, 'createtime' => $now,
     ]);
 }
+// 订单（冒烟：1 条待支付 + 1 条已支付）
+DB::table('swa_meet_order')->where('uid', 1)->delete();
+$orderPendingId = DB::table('swa_meet_order')->insertGetId([
+    'uniacid' => 1, 'ordersn' => 'SMOKE' . time() . 'A', 'title' => '冒烟套餐', 'uid' => 1,
+    'rmb' => 99, 'after' => 0, 'status' => 0, 'otype' => 'package', 'item_id' => $pkgId,
+    'item_title' => '冒烟套餐', 'minutes' => 1000, 'months' => 1, 'paytime' => 0,
+    'refund_status' => 0, 'refundtime' => 0, 'createtime' => time(), 'updatetime' => time(),
+]);
+$orderPaidId = DB::table('swa_meet_order')->insertGetId([
+    'uniacid' => 1, 'ordersn' => 'SMOKE' . time() . 'B', 'title' => '冒烟加量包', 'uid' => 1,
+    'rmb' => 30, 'after' => 0, 'status' => 1, 'otype' => 'boost', 'item_id' => $boostId,
+    'item_title' => '冒烟加量包', 'minutes' => 500, 'months' => 0, 'paytime' => time(),
+    'refund_status' => 0, 'refundtime' => 0, 'createtime' => time(), 'updatetime' => time(),
+]);
 echo "data ready\n";
 
 global $_W;
@@ -153,9 +143,12 @@ $cases = [
     ['boostBuy 加量包选项(data为数组)', $CM, 'boostBuy', ['opt' => 'boost_options'], fn($b) => is_array($b['data'] ?? null) && count($b['data']) >= 1],
     ['boost 复制定义', $CM, 'boost', ['opt' => 'copy', 'id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && !empty($b['data']['editUrl'])],
     ['boostBuy 按加量包筛选', $CM, 'boostBuy', ['opt' => 'json', 'scope' => 'all', 'boost_id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && count($b['data']['list'] ?? []) >= 1],
-    ['boostBuy 调整备注', $CM, 'boostBuy', ['opt' => 'update', 'id' => 1, 'remark' => '冒烟备注'], fn($b) => ($b['code'] ?? 1) === 0],
+    ['boostBuy 调整备注', $CM, 'boostBuy', ['opt' => 'update', 'id' => $buyId, 'remark' => '冒烟备注'], fn($b) => ($b['code'] ?? 1) === 0],
     ['boostUse 按加量包筛选', $CM, 'boostUse', ['opt' => 'json', 'boost_id' => $boostId], fn($b) => ($b['code'] ?? 1) === 0 && count($b['data']['list'] ?? []) >= 1],
     ['概览含加量包统计段', $CM, 'dashboard', ['opt' => 'json'], fn($b) => isset($b['data']['boost']['use_times']) && isset($b['data']['boost']['use_minutes'])],
+    ['订单列表+统计', $CM, 'order', ['opt' => 'json'], fn($b) => count($b['data']['list'] ?? []) >= 1 && isset($b['data']['stats']['pending'])],
+    ['订单手动确认支付（履约）', $CM, 'order', ['opt' => 'confirm', 'id' => $orderPendingId], fn($b) => ($b['code'] ?? 1) === 0],
+    ['订单退款（加量包余额作废）', $CM, 'order', ['opt' => 'refund', 'id' => $orderPaidId], fn($b) => ($b['code'] ?? 1) === 0],
 ];
 
 $pass = 0; $fail = 0;
