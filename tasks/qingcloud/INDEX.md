@@ -44,4 +44,8 @@
 
 | QC-038 | dev-main 分支合入 dev-fei（方向反转：快进同步 dev-wbd QC-022~QC-037 成果至 badffeb）+ 合并后回归（12 迁移升级 1.12.0、php -l 224 全过、api-verify 123 PASS 首轮即绿、两轮指纹清理含 QC-021 欠账补清；未推送远程） | 已完成 | 2026-11-02 | 2026-11-02 | [archive/2026-11/2026-11-02-merge-devmain-to-devfei](archive/2026-11/2026-11-02-merge-devmain-to-devfei/TASK.md) |
 
+| QC-039 | 支付链路审查修复：票据载荷携带 uniacid + notify 失败信号上抛（v1.12.1，c99b151） | 已完成 | 2026-11-03 | 2026-11-03 | [archive/2026-11/2026-11-03-payment-ticket-uniacid-notify](archive/2026-11/2026-11-03-payment-ticket-uniacid-notify/TASK.md) |
+
+| QC-040 | 本地 Docker 环境：mysql 初始化挂载改目录式，移除对已删 dump 的文件级 bind-mount（框架文件经用户授权修改，未提交） | 已完成 | 2026-11-05 | 2026-11-05 | [archive/2026-11/2026-11-05-mysql-init-dir-mount](archive/2026-11/2026-11-05-mysql-init-dir-mount/TASK.md) |
+
 <!-- 新任务在此行上方插入，编号递增：QC-002、QC-003…（QC-023~037 已被 dev-wbd 在 dev-main 提交占用，本系统顺延 QC-038+） -->

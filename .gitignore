@@ -63,3 +63,6 @@ yarn-error.log
 /needUpdate.bin
 /.workbuddy/
 .DS_Store
+# 本地 mysql 初始化 dump（大文件不入库，放入即被首次启动自动导入）
+/docker/mysql-init/*
+!/docker/mysql-init/.gitkeep

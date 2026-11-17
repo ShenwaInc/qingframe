@@ -51,14 +51,15 @@ services:
       - "3307:3306"
     volumes:
       - qingframe-mysql-data:/var/lib/mysql
-      # 首次初始化（数据卷为空时）自动导入
-      - ./dev5_qingruyun_2026-09-08_04-17-33_mysql_data_VN0r6.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      # 首次初始化（数据卷为空时）自动导入：把 dump 放入 docker/mysql-init/ 即可
+      # （该目录整体不入库，见 .gitignore；目录恒存在，容器不因缺 dump 文件而启动失败）
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
       interval: 10s
       timeout: 5s
       retries: 60
-      # 首次启动需导入 386MB SQL，预留 15 分钟导入窗口
+      # 大 dump 导入窗口预留（docker/mysql-init/ 为空时数秒即 healthy）
       start_period: 900s
     restart: unless-stopped
 
