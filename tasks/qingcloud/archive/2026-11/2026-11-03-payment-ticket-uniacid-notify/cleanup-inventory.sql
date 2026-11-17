@@ -1,0 +1,16 @@
+-- QC-039 回归后数据卫生盘点（2026-11-03 当日指纹）
+SELECT 'cloud_users' t, COUNT(*) c FROM ims_cloud_users WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_users_1379', COUNT(*) FROM ims_cloud_users WHERE phone LIKE '137%' OR phone LIKE '138%' OR phone LIKE '139%'
+UNION ALL SELECT 'cloud_order', COUNT(*) FROM ims_cloud_order WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_goods', COUNT(*) FROM ims_cloud_goods WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_goods_sku', COUNT(*) FROM ims_cloud_goods_sku WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_goods_plan', COUNT(*) FROM ims_cloud_goods_plan WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_application', COUNT(*) FROM ims_cloud_application WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_developer', COUNT(*) FROM ims_cloud_developer WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_user_flow', COUNT(*) FROM ims_cloud_user_flow WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_work_order', COUNT(*) FROM ims_cloud_work_order WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_code_record', COUNT(*) FROM ims_cloud_code_record WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_website', COUNT(*) FROM ims_cloud_website WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'cloud_secret_key', COUNT(*) FROM ims_cloud_secret_key WHERE created_at >= '2026-11-03'
+UNION ALL SELECT 'framework_users', COUNT(*) FROM ims_users WHERE joindate >= '2026-11-03'
+UNION ALL SELECT 'mc_members', COUNT(*) FROM ims_mc_members WHERE createtime >= UNIX_TIMESTAMP('2026-11-03');
