@@ -70,7 +70,7 @@ $paidId = makeOrder($uniacid, $uid, 'package', $pkgId, '免费版', 0.01, 60);
 $paid = (array)DB::table('swa_meet_order')->where('id', $paidId)->first();
 
 $ret = $site->payResult(['tid'=>$paid['ordersn'], 'fee'=>'0.01', 'type'=>'wechat', 'from'=>'notify']);
-chk('2.1 回调返回 true', $ret === true, var_export($ret, true));
+chk('2.1 回调返回 success', $ret === 'success', var_export($ret, true));
 $after = (array)DB::table('swa_meet_order')->where('id', $paidId)->first();
 chk('2.2 订单置为已支付并记录渠道', (int)$after['status'] === 1 && $after['pay_channel'] === 'wechat', json_encode($after, JSON_UNESCAPED_UNICODE));
 
@@ -78,7 +78,7 @@ $sub = (array)DB::table('swa_meet_user_package')->where('uniacid',$uniacid)->whe
 chk('2.3 履约后用户已绑定套餐', !empty($sub['id']) && (int)$sub['package_id'] === (int)$pkgId);
 
 $ret2 = $site->payResult(['tid'=>$paid['ordersn'], 'fee'=>'0.01', 'type'=>'wechat', 'from'=>'notify']);
-chk('2.4 重复回调幂等（仍返回 true）', $ret2 === true);
+chk('2.4 重复回调幂等（仍返回 success）', $ret2 === 'success');
 
 $badId = makeOrder($uniacid, $uid, 'package', $pkgId, '金额校验', 99, 60);
 $bad = (array)DB::table('swa_meet_order')->where('id', $badId)->first();
@@ -116,18 +116,18 @@ QuotaService::assignPackage($uniacid, $uid, $proId);
 $proOrderId = makeOrder($uniacid, $uid, 'package', $proId, '专业版', 99, 1000, 1);
 $proOrder = (array)DB::table('swa_meet_order')->where('id', $proOrderId)->first();
 $r1 = $site->refundResult(['tid'=>$proOrder['ordersn'], 'out_trade_no'=>'x', 'refund_amount'=>'99']);
-chk('4.1 退款回调返回 true', $r1 === true, var_export($r1, true));
+chk('4.1 退款回调返回 success', $r1 === 'success', var_export($r1, true));
 $proOrderAfter = (array)DB::table('swa_meet_order')->where('id', $proOrderId)->first();
 chk('4.2 订单标记已退款', (int)$proOrderAfter['refund_status'] === 2 && (int)$proOrderAfter['refundtime'] > 0);
 $subAfter = (array)DB::table('swa_meet_user_package')->where('uniacid',$uniacid)->where('uid',$uid)->first();
 chk('4.3 套餐降级回默认免费版', (int)$subAfter['package_id'] === (int)$pkgId, json_encode($subAfter, JSON_UNESCAPED_UNICODE));
 
 $r1b = $site->refundResult(['tid'=>$proOrder['ordersn']]);
-chk('4.4 重复退款回调幂等', $r1b === true);
+chk('4.4 重复退款回调幂等', $r1b === 'success');
 
 $rBoost = $site->refundResult(['tid'=>$bOrder['ordersn']]);
 $buyAfter = (array)DB::table('swa_meet_boost_buy')->where('order_id', $bOrderId)->first();
-chk('4.5 加量包退款后余额归零且作废', $rBoost === true && (int)$buyAfter['minutes_left'] === 0 && (int)$buyAfter['status'] === 2, json_encode($buyAfter, JSON_UNESCAPED_UNICODE));
+chk('4.5 加量包退款后余额归零且作废', $rBoost === 'success' && (int)$buyAfter['minutes_left'] === 0 && (int)$buyAfter['status'] === 2, json_encode($buyAfter, JSON_UNESCAPED_UNICODE));
 
 /* 5. 后台退款兜底（本地逆向） */
 echo "\n【5】后台手动确认与兜底退款\n";
