@@ -784,20 +784,21 @@ class MSService
         $file_info = pathinfo($cover);
         $filePath = "images/0/".date('Y/m');
         $fileKey = $filePath . "/" . $fileName . "." . $file_info['extension'];
+        $fileRoot = ATTACHMENT_ROOT . $fileKey;
         if (\Str::startsWith($cover, "http") || \Str::startsWith($cover, "//")){
-            if (!FileService::file_download($cover, ATTACHMENT_ROOT . '/' . $fileKey)){
+            if (!FileService::file_download($cover, $fileRoot)){
                 return $cover;
             }
         }elseif (file_exists(MICRO_SERVER.$identity.$cover)){
             //复制文件
-            if(file_exists(ATTACHMENT_ROOT . '/' . $fileKey)){
-                @unlink(ATTACHMENT_ROOT . '/' . $fileKey);
+            if(file_exists($fileRoot)){
+                @unlink($fileRoot);
             }
-            Storage::copy(MICRO_SERVER.$identity.$cover, ATTACHMENT_ROOT . '/' . $fileKey);
+            Storage::copy(MICRO_SERVER.$identity.$cover, $fileRoot);
         }elseif (file_exists(public_path($cover))){
             return $cover;
         }
-        if(file_exists(ATTACHMENT_ROOT . '/' . $fileKey)){
+        if(file_exists($fileRoot)){
             $storage = serv('storage', 0);
             if ($storage->enabled && !empty($storage->settings['remote']['type'])){
                 $res = $storage->remoteUpload($fileKey);

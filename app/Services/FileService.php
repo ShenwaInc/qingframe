@@ -104,6 +104,9 @@ class FileService
             if (empty($fileContent)) return false;
         }
         if (!empty($savePath)){
+            if(!is_dir(dirname($savePath))){
+                self::mkdirs(dirname($savePath));
+            }
             return file_put_contents($savePath, $fileContent);
         }
         return $fileContent;
