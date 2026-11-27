@@ -107,6 +107,24 @@ addons/<app>/
 - 优先复用框架自带能力：`Cache/Session/Log/Queue/Event` 门面、存储服务、短信、推送等（见文档索引 8–14、21–23）。
 - 视图资源：静态文件只放应用 `public/`，引用必须用 `app_asset('path','<app>')` / `app_assetPath()`，禁止硬编码路径；优先复用框架自带样式库（TailWind/Layui/Bootstrap/jQuery 等，见文档 18/19）。
 
+### 2.5.1 应用自定义 Artisan 命令命名（强制）
+
+框架 `App\Console\Kernel` 只 `load(app/Console/Commands)`，不会自动发现应用目录内的命令，因此应用命令必须由安装/升级脚本发布（复制）到框架目录。为**避免这些产物被框架 git 仓库追踪**，强制约定：
+
+| 项 | 规范 | 示例 |
+|---|---|---|
+| 文件名 | 必须以 `App` 开头 | `AppWhotalkCacheRebuildCommand.php` |
+| 类名 | 与文件名一致 | `class AppWhotalkCacheRebuildCommand extends Command` |
+| 命名空间 | `App\Console\Commands` | — |
+| `$signature` | 同步带 `app` 前缀 | `appWhotalk:cacheRebuild` / `app:account` |
+
+原因：框架根 `.gitignore` 含 `/app/Console/Commands/App*.php`。不带 `App` 前缀的文件会出现在框架仓库 untracked 列表，易被误提交污染版本库。
+
+- 源码放应用内 `app/Commands/`，安装/升级脚本 `publishCommand()` 幂等复制（`md5_file` 比对），并清理历史遗留旧命名文件。
+- 命令内若依赖应用运行时（常量、helper、插件实例），需自行补齐引导，不能假定 CLI 已加载。
+- 校验：`php artisan list | grep <signature>`；`git check-ignore -v app/Console/Commands/App*.php` 应命中 `.gitignore`。
+- 参考先例：`AppAccountCommand.php`（`app:account`）、`AppWhotalkClearH5Command.php`（`appWhotalk:clearH5`）、`AppWhotalkCacheRebuildCommand.php`（`appWhotalk:cacheRebuild`）。
+
 ### 2.6 提交前自检清单（来自文档 24，逐项核对）
 - [ ] `manifest.json` 信息完整、版本号已按需提升
 - [ ] 迁移文件含 `up()`/`down()` 且幂等；卸载脚本可完整清理
@@ -115,6 +133,7 @@ addons/<app>/
 - [ ] 视图全部 Blade 化：无原生 PHP、无内联 JS、表单带 `@csrf`、输出经 `{{ }}` 或安全过滤
 - [ ] 前端资源位于 `public/` 且经 `app_asset()` 引用
 - [ ] 用户/支付/缓存均走服务与规范方法；代码兼容 PHP 7.2+
+- [ ] **应用自定义 Artisan 命令以 `App` 开头（文件名+类名+签名），`git check-ignore` 命中**
 
 ---
 

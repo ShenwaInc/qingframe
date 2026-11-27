@@ -103,9 +103,13 @@
                                                  <input type="checkbox" class='fj' name="routes[servers][{{$value['name']}}][]" value='{{$val['route']}}' title="{{$val['name']}}" lay-skin="primary"  lay-filter='parent' @if($val['exist']) checked @endif>
                                                 </td>
                                                 <td>
-                                                    @foreach($val['subPerm'] as $va)
-                                                        <input type="checkbox"  onclick='myOne(this)' name="routes[servers][{{$value['name']}}][]" value='{{$va['route']}}' title="{{$va['name']}}" lay-skin="primary" lay-filter='son'  @if($va['exist']) checked @endif>
-                                                    @endforeach
+                                                    @if(!empty($val['subPerm']) && is_array($val['subPerm']))
+                                                        @foreach($val['subPerm'] as $va)
+                                                            <input type="checkbox"  onclick='myOne(this)' name="routes[servers][{{$value['name']}}][]" value='{{$va['route']}}' title="{{$va['name']}}" lay-skin="primary" lay-filter='son'  @if($va['exist']) checked @endif>
+                                                        @endforeach
+                                                    @else
+                                                        <input type="checkbox"  onclick='myOne(this)' name="routes[servers][{{$value['name']}}][]" value='{{$val['route']}}' title="{{$val['name']}}" lay-skin="primary" lay-filter='son'  @if($val['exist']) checked @endif>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
