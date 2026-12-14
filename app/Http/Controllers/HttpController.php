@@ -43,7 +43,7 @@ class HttpController extends Controller
                     'segment2' => $segment2,
                 ]
             );
-            return $this->message($e->getMessage());
+            return $this->message($this->failMessage($e));
         }
         if (is_error($service) || !$service->enabled){
             abort(404, $service->error);
@@ -122,7 +122,7 @@ class HttpController extends Controller
             if (DEVELOPMENT){
                 throw new $exception;
             }
-            return $this->message($exception->getMessage());
+            return $this->message($this->failMessage($exception));
         }
     }
 

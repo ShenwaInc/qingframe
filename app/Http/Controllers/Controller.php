@@ -54,6 +54,25 @@ class Controller extends BaseController
         return $this->message($message, $redirect, "success");
     }
 
+    /**
+     * 异常提示脱敏
+     *
+     * 仅调试模式（APP_DEBUG）或开发模式（APP_DEVELOPMENT）回显原始异常信息；
+     * 生产环境统一返回兜底文案。避免 SQL、文件路径、第三方接口返回、密钥片段
+     * 等内部细节通过前台页面 / 接口响应泄露给普通用户。
+     *
+     * @param \Throwable $e
+     * @param string $fallback 生产环境提示
+     * @return string
+     */
+    protected function failMessage($e, $fallback = '请求处理失败，请稍后重试'){
+        $debug = (bool)config('system.debugMode') || (defined('DEVELOPMENT') && DEVELOPMENT);
+        if ($debug && $e instanceof \Throwable){
+            return $e->getMessage();
+        }
+        return $fallback;
+    }
+
     public function globalView($view, $data=array()){
         if (empty($data)) $data = [];
         if (is_array($view)){

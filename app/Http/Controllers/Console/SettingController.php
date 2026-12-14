@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class SettingController extends Controller
 {
@@ -195,7 +196,7 @@ class SettingController extends Controller
             $cloudInfo = $this->checkCloud($component);
             if (!is_error($cloudInfo) && !empty($cloudInfo['hasDifference'])){
                 if (DEVELOPMENT){
-                    dd("以下文件同步失败，请检查文件夹权限：", $cloudInfo['difference']);
+                    Log::warning('SystemUpgrade 文件同步失败', array('difference' => $cloudInfo['difference']));
                 }
                 return $this->message('程序同步失败，请检查文件夹权限', wurl('setting'));
             }

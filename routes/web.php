@@ -87,7 +87,10 @@ Route::get('/home', 'HomeController@index')->name('home');
 
 Route::get('/admin/{modulename}', 'HomeController@module');
 
-if (file_exists(app_path('Http/Controllers/DebugController.php'))){
+// 调试端点仅在开发环境注册：APP_DEBUG 与 development 同时开启才允许访问，
+// 避免生产环境误留 /debug 把请求参数等信息直接输出（DebugController 为本地 gitignore 文件，
+// 但文件存在即注册路由，必须在路由层兜底）。
+if (config('app.debug') && config('system.setting.development') && file_exists(app_path('Http/Controllers/DebugController.php'))){
     Route::match(['get', 'post'], '/debug', 'DebugController@index')->middleware(['app']);
 }
 

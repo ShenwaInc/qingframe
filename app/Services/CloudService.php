@@ -6,6 +6,7 @@ use App\Models\Modules;
 use App\Models\SystemLogs;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class CloudService
@@ -366,7 +367,7 @@ class CloudService
             $result = error(-1, $isJson['message']);
             $result['redirect'] = trim($isJson['redirect']);
             if (DEVELOPMENT){
-                dd($result);
+                Log::warning('CloudRequire failed: ' . $identity, array('result' => $result));
             }
             return $result;
         }
